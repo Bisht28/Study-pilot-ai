@@ -2,7 +2,6 @@
 
 <div align="center">
 
-![StudyPilot AI Logo](public/image/Paata_logo.png)
 
 **Your AI-powered learning companion for personalized homework assistance, exam preparation, and academic success.**
 
