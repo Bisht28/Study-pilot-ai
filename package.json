@@ -12,12 +12,11 @@
     "lint": "next lint",
     "db:generate": "prisma generate",
     "db:push": "prisma db push",
-    "db:seed": "node scripts/essential/setup-database.js",
+    "db:seed": "node scripts/setup-database.js",
     "db:studio": "prisma studio",
-    "db:check": "node scripts/essential/check-users.js",
+    "db:check": "node scripts/check-users.js",
     "db:reset": "prisma db push --force-reset && npm run db:seed",
-    "clean": "rm -rf .next out build dist node_modules/.cache",
-    "test:ai": "open docs/test-ai-response.html"
+    "clean": "rm -rf .next out build dist node_modules/.cache"
   },
   "dependencies": {
     "@google-cloud/speech": "^7.2.0",
@@ -54,7 +53,6 @@
     "postcss": "8",
     "prisma": "^6.16.3",
     "qrcode": "^1.5.4",
-    "razorpay": "^2.9.6",
     "react": "18",
     "react-audio-voice-recorder": "^2.2.0",
     "react-dom": "18",

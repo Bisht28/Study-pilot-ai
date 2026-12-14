@@ -8,7 +8,7 @@ const FAQS = [
   { q: "How do I get started?", a: "Create a free account, choose your class and board, and start asking questions. The tutor adapts its explanations to your curriculum." },
   { q: "How accurate are the AI answers?", a: "Answers come from advanced AI models and are a strong study aid, but always double-check important facts against your textbook or teacher." },
   { q: "Can I upload images or PDFs?", a: "Yes. Upload a photo of a problem or a PDF and the tutor reads the text, then explains it or answers your questions about it." },
-  { q: "Can I change or cancel my plan?", a: "Any time. Upgrade, downgrade or cancel from your billing page; a cancelled plan stays active until the end of the billing period." },
+  { q: "Is StudyPilot AI free?", a: "Yes. Every feature is free to use, with no plans, payments or usage limits." },
   { q: "Does it work on my phone?", a: "Yes. StudyPilot AI is a web app that adapts to any screen, so you can use it in your browser on a laptop, tablet or phone with nothing to install." },
   { q: "What if I need help?", a: "Visit the Help & Support page and our team will get back to you." },
 ];

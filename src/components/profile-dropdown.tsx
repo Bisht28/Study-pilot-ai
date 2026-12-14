@@ -87,9 +87,6 @@ export default function ProfileDropdown({ user }: ProfileDropdownProps) {
                 <p className="text-xs text-gray-500 truncate">
                   {user.email}
                 </p>
-                <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-purple-100 text-purple-800 mt-1">
-                  {user.plan} Plan
-                </span>
               </div>
             </div>
           </div>

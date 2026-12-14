@@ -1,4 +1,6 @@
-// Plan-based feature restrictions and limits
+// StudyPilot AI is free: every user gets every feature with no usage limits.
+// These helpers are kept so existing callers keep working; they always allow.
+
 export interface PlanLimits {
   maxConversations: number | 'unlimited';
   imageAnalysis: boolean;
@@ -21,109 +23,48 @@ export interface PlanFeatures {
   period: string;
 }
 
-export const PLAN_FEATURES: Record<string, PlanFeatures> = {
-  Basic: {
-    name: 'Basic',
-    limits: {
-      maxConversations: 100,
-      imageAnalysis: false,
-      voiceInput: false,
-      exportConversations: false,
-      customLearningPaths: false,
-      prioritySupport: false,
-      apiAccess: false,
-      teamManagement: false,
-      analyticsDashboard: false,
-      customIntegrations: false,
-      dedicatedSupport: false,
-    },
-    features: [
-      '100 AI conversations/month',
-      'Basic image analysis',
-      'Text input only',
-      'Email support',
-      'Standard response time'
-    ],
-    price: 'Free',
-    period: 'forever'
+export const FREE_PLAN: PlanFeatures = {
+  name: 'Free',
+  limits: {
+    maxConversations: 'unlimited',
+    imageAnalysis: true,
+    voiceInput: true,
+    exportConversations: true,
+    customLearningPaths: true,
+    prioritySupport: true,
+    apiAccess: true,
+    teamManagement: true,
+    analyticsDashboard: true,
+    customIntegrations: true,
+    dedicatedSupport: true,
   },
-  Pro: {
-    name: 'Pro',
-    limits: {
-      maxConversations: 'unlimited',
-      imageAnalysis: true,
-      voiceInput: true,
-      exportConversations: true,
-      customLearningPaths: true,
-      prioritySupport: true,
-      apiAccess: false,
-      teamManagement: false,
-      analyticsDashboard: false,
-      customIntegrations: false,
-      dedicatedSupport: false,
-    },
-    features: [
-      'Unlimited AI conversations',
-      'Advanced image analysis',
-      'Voice input & transcription',
-      'Priority support',
-      'Export conversations',
-      'Custom learning paths'
-    ],
-    price: '₹99',
-    period: 'per month'
-  },
-  Enterprise: {
-    name: 'Enterprise',
-    limits: {
-      maxConversations: 'unlimited',
-      imageAnalysis: true,
-      voiceInput: true,
-      exportConversations: true,
-      customLearningPaths: true,
-      prioritySupport: true,
-      apiAccess: true,
-      teamManagement: true,
-      analyticsDashboard: true,
-      customIntegrations: true,
-      dedicatedSupport: true,
-    },
-    features: [
-      'Everything in Pro',
-      'Team management',
-      'Analytics dashboard',
-      'API access',
-      'Custom integrations',
-      'Dedicated support'
-    ],
-    price: '₹299',
-    period: 'per month'
-  }
+  features: [
+    'Unlimited AI conversations',
+    'Image analysis',
+    'Voice input',
+    'Export conversations',
+    'Learning materials for CBSE Classes 10–12',
+  ],
+  price: 'Free',
+  period: 'forever',
 };
 
-export function getPlanFeatures(plan: string): PlanFeatures {
-  return PLAN_FEATURES[plan] || PLAN_FEATURES.Basic;
+export function getPlanFeatures(_plan?: string): PlanFeatures {
+  return FREE_PLAN;
 }
 
-export function canUseFeature(plan: string, feature: keyof PlanLimits): boolean {
-  const planFeatures = getPlanFeatures(plan);
-  return planFeatures.limits[feature] === true;
+export function canUseFeature(_plan: string, feature: keyof PlanLimits): boolean {
+  return FREE_PLAN.limits[feature] !== false;
 }
 
-export function getConversationLimit(plan: string): number | 'unlimited' {
-  const planFeatures = getPlanFeatures(plan);
-  return planFeatures.limits.maxConversations;
+export function getConversationLimit(_plan?: string): number | 'unlimited' {
+  return 'unlimited';
 }
 
-export function hasReachedConversationLimit(plan: string, currentUsage: number): boolean {
-  const limit = getConversationLimit(plan);
-  if (limit === 'unlimited') return false;
-  return currentUsage >= limit;
+export function hasReachedConversationLimit(_plan?: string, _currentUsage?: number): boolean {
+  return false;
 }
 
-export function getRemainingConversations(plan: string, currentUsage: number): number | 'unlimited' {
-  const limit = getConversationLimit(plan);
-  if (limit === 'unlimited') return 'unlimited';
-  return Math.max(0, limit - currentUsage);
+export function getRemainingConversations(_plan?: string, _currentUsage?: number): number | 'unlimited' {
+  return 'unlimited';
 }
-

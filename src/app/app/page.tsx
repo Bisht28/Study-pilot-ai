@@ -11,7 +11,7 @@ import ChatPDFUpload from "@/components/chat-pdf-upload";
 import VoiceRecorder from "@/components/voice-recorder";
 import SpeechSynthesis from "@/components/speech-synthesis";
 import { useUser } from "@/contexts/UserContext";
-import { getPlanFeatures, canUseFeature, getRemainingConversations } from "@/utils/planLimits";
+import { getPlanFeatures, canUseFeature } from "@/utils/planLimits";
 import { ChatSkeleton, ChatMessageSkeleton } from "@/components/loading-skeleton";
 import { ErrorBoundary } from "@/components/error-boundary";
 import AppSidebar from "@/components/app-sidebar";
@@ -209,7 +209,6 @@ export default function WebApp() {
 
   // Get plan features for current user
   const planFeatures = user ? getPlanFeatures(user.plan) : null;
-  const remainingConversations = user ? getRemainingConversations(user.plan, user.stats?.totalInteractions || 0) : null;
 
   const generateChatTitle = (message: string): string => {
     // Clean up the message and create a meaningful title
@@ -1553,16 +1552,6 @@ export default function WebApp() {
                 </div>
                 <div className="ml-3">
                   <p className="text-sm text-red-700">{planRestriction.message}</p>
-                  {planRestriction.upgradeRequired && (
-                    <div className="mt-2">
-                      <button
-                        onClick={() => window.location.href = '/profile/billing'}
-                        className="bg-red-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-red-700 transition-colors"
-                      >
-                        Upgrade Plan
-                      </button>
-                    </div>
-                  )}
                 </div>
                 <div className="ml-auto pl-3">
                   <button
@@ -1572,42 +1561,6 @@ export default function WebApp() {
                     <XMarkIcon className="h-5 w-5" />
                   </button>
                 </div>
-              </div>
-            </div>
-          )}
-
-          {/* Usage Information */}
-          {isAuthenticated && user && (
-            <div className="bg-blue-50 border-l-4 border-blue-400 p-4 mx-6 mt-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center">
-                  <div className="flex-shrink-0">
-                    <div className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center">
-                      <span className="text-blue-600 font-bold text-sm">
-                        {user.plan.charAt(0)}
-                      </span>
-                    </div>
-                  </div>
-                  <div className="ml-3">
-                    <p className="text-sm font-medium text-blue-900">
-                      {user.plan} Plan
-                    </p>
-                    <p className="text-sm text-blue-700">
-                      {remainingConversations === 'unlimited' 
-                        ? 'Unlimited conversations'
-                        : `${remainingConversations} conversations remaining this month`
-                      }
-                    </p>
-                  </div>
-                </div>
-                {remainingConversations !== 'unlimited' && remainingConversations !== null && remainingConversations < 10 && (
-                  <button
-                    onClick={() => window.location.href = '/profile/billing'}
-                    className="bg-blue-600 text-white px-3 py-1 rounded text-sm hover:bg-blue-700 transition-colors"
-                  >
-                    Upgrade
-                  </button>
-                )}
               </div>
             </div>
           )}

@@ -136,15 +136,6 @@ export default function ProfilePage() {
                       <h2 className="text-2xl font-bold text-gray-900">
                         {userDisplay.name}
                       </h2>
-                      <span className={`px-3 py-1 rounded-full text-sm font-semibold ${
-                        userDisplay.plan === 'Enterprise' 
-                          ? 'bg-gray-100 text-gray-900'
-                          : userDisplay.plan === 'Pro'
-                          ? 'bg-blue-100 text-blue-800'
-                          : 'bg-gray-100 text-gray-800'
-                      }`}>
-                        {userDisplay.plan}
-                      </span>
                     </div>
                     
                     <p className="text-gray-600 mb-2">

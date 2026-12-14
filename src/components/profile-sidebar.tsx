@@ -4,7 +4,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   UserIcon,
-  CreditCardIcon,
   ChartBarIcon,
   ShieldCheckIcon,
   ChevronLeftIcon,
@@ -31,7 +30,6 @@ export default function ProfileSidebar({
 
   const navigationItems = [
     { name: "Profile", href: "/profile", icon: UserIcon },
-    { name: "Billing", href: "/profile/billing", icon: CreditCardIcon },
     { name: "Usage", href: "/profile/usage", icon: ChartBarIcon },
     { name: "Security", href: "/profile/security", icon: ShieldCheckIcon },
   ];

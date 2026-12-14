@@ -12,7 +12,7 @@ export function CtaBanner() {
           <p className="relative mx-auto mt-4 max-w-xl text-base text-brand-100 sm:text-lg">Join students who study faster and revise smarter with StudyPilot AI.</p>
           <div className="relative mt-8 flex flex-col justify-center gap-3 sm:flex-row">
             <Link href="/auth/signup" className="btn btn-lg bg-white text-brand-700 hover:bg-brand-50">Create free account</Link>
-            <Link href="/pricing" className="btn btn-lg border border-white/30 text-white hover:bg-white/10">View pricing</Link>
+            <Link href="/learning" className="btn btn-lg border border-white/30 text-white hover:bg-white/10">Browse learning materials</Link>
           </div>
         </div>
       </div>

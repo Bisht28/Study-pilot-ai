@@ -97,15 +97,15 @@ export default function AppSidebar({ sidebarOpen, setSidebarOpen, children }: Ap
           </div>
         </div>
 
-        {/* Plan card */}
+        {/* Account card */}
         <div className="flex-shrink-0 border-t border-gray-100 p-3 pb-safe">
-          <Link href="/profile/billing" onClick={close} className="flex items-center gap-3 rounded-xl border border-gray-200 bg-gray-50 p-3 transition-colors hover:border-brand-200 hover:bg-brand-50">
+          <Link href="/profile" onClick={close} className="flex items-center gap-3 rounded-xl border border-gray-200 bg-gray-50 p-3 transition-colors hover:border-brand-200 hover:bg-brand-50">
             <span className="grid h-9 w-9 flex-shrink-0 place-items-center rounded-lg bg-brand-600 text-white">
-              <i className="fa-solid fa-bolt text-sm" aria-hidden="true"></i>
+              <i className="fa-solid fa-user text-sm" aria-hidden="true"></i>
             </span>
             <span className="min-w-0">
-              <span className="block truncate text-sm font-semibold text-gray-900">{user?.plan || "Basic"} plan</span>
-              <span className="block text-xs text-gray-500">Manage billing</span>
+              <span className="block truncate text-sm font-semibold text-gray-900">{user?.firstName || "Your"} profile</span>
+              <span className="block text-xs text-gray-500">All features free</span>
             </span>
           </Link>
         </div>

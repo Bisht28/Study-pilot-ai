@@ -46,42 +46,11 @@ export default function HelpPage() {
       answer: "Our dedicated support team is here to assist you. Reach out via email (support@paata.ai), phone (+91 9900361943), or WhatsApp, and we'll get back to you promptly.",
       category: "general"
     },
-    // Pricing FAQs
     {
       id: 7,
-      question: "How do I change my subscription plan?",
-      answer: "You can upgrade or downgrade your plan anytime from your profile settings. Changes take effect immediately, and you'll be charged or credited accordingly.",
-      category: "pricing"
-    },
-    {
-      id: 8,
-      question: "Can I change plans anytime?",
-      answer: "Yes! You can upgrade or downgrade your plan at any time. Changes take effect immediately.",
-      category: "pricing"
-    },
-    {
-      id: 9,
-      question: "Is there a free trial?",
-      answer: "Yes! You can start with our free plan and upgrade when you need more features.",
-      category: "pricing"
-    },
-    {
-      id: 10,
-      question: "What payment methods do you accept?",
-      answer: "We accept UPI, credit/debit cards, net banking, and digital wallets like Paytm, PhonePe, and Google Pay for Indian customers.",
-      category: "pricing"
-    },
-    {
-      id: 11,
-      question: "Do you offer student discounts?",
-      answer: "Yes! Students with valid .edu email addresses get 50% off all paid plans. Pro plan available for just ₹399/month for students.",
-      category: "pricing"
-    },
-    {
-      id: 12,
-      question: "Can I cancel my subscription anytime?",
-      answer: "Absolutely, you can cancel your subscription at any time with no questions asked. Your subscription will remain active until the end of the current billing cycle.",
-      category: "pricing"
+      question: "Is StudyPilot AI free?",
+      answer: "Yes. Every feature is free to use. There are no plans, payments or usage limits.",
+      category: "general"
     },
     // Contact FAQs
     {
@@ -139,10 +108,9 @@ export default function HelpPage() {
     return matchesSearch && matchesCategory;
   });
 
-  const categories = ['general', 'pricing', 'contact'];
+  const categories = ['general', 'contact'];
   const categoryNames: { [key: string]: string } = {
     general: 'General',
-    pricing: 'Pricing & Plans',
     contact: 'Contact & Support'
   };
 

@@ -65,42 +65,6 @@ interface AnalyticsData {
   }>;
 }
 
-interface BillingData {
-  overview: {
-    monthlyRecurringRevenue: number;
-    totalRevenue: number;
-    activeSubscriptions: number;
-    arpu: number;
-    churnRate: number;
-  };
-  subscriptionPlanDistribution: {
-    Basic: number;
-    Pro: number;
-    Enterprise: number;
-  };
-  subscriptionStatus: {
-    Active: number;
-    Inactive: number;
-    Trialing: number;
-    PastDue: number;
-    Cancelled: number;
-    Expired: number;
-  };
-  revenueByPlan: {
-    Basic: number;
-    Pro: number;
-    Enterprise: number;
-  };
-  recentTransactions: Array<{
-    id: string;
-    userId: string;
-    amount: string;
-    status: string;
-    plan: string;
-    createdAt: string;
-  }>;
-}
-
 interface User {
   id: string;
   email: string;
@@ -133,7 +97,6 @@ export default function AdminDashboard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [analytics, setAnalytics] = useState<AnalyticsData | null>(null);
-  const [billing, setBilling] = useState<BillingData | null>(null);
   const [users, setUsers] = useState<User[]>([]);
   const [selectedPeriod, setSelectedPeriod] = useState('30d');
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
@@ -164,7 +127,6 @@ export default function AdminDashboard() {
         // Load data
         await Promise.all([
           fetchAnalytics(),
-          fetchBilling(),
           fetchUsers(),
           fetchMonitoring(),
         ]);
@@ -190,20 +152,6 @@ export default function AdminDashboard() {
       }
     } catch (err) {
       console.error('Fetch analytics error:', err);
-    }
-  };
-
-  const fetchBilling = async () => {
-    try {
-      const response = await fetch(`/api/admin/billing?period=${selectedPeriod}`, {
-        credentials: 'include',
-      });
-      if (response.ok) {
-        const data = await response.json();
-        setBilling(data.billing);
-      }
-    } catch (err) {
-      console.error('Fetch billing error:', err);
     }
   };
 
@@ -367,7 +315,7 @@ export default function AdminDashboard() {
           <div className="mb-6 space-y-5">
             <PageHeader
               title="Admin dashboard"
-              description="Analytics, user management and billing overview"
+              description="Analytics, user management and monitoring"
               actions={
                 <>
                   <select
@@ -398,7 +346,6 @@ export default function AdminDashboard() {
                 { value: 'overview', label: 'Overview', icon: HomeIcon },
                 { value: 'users', label: 'Users', icon: UsersIcon },
                 { value: 'analytics', label: 'Analytics', icon: ChartBarIcon },
-                { value: 'billing', label: 'Billing', icon: CurrencyDollarIcon },
                 { value: 'monitoring', label: 'Monitoring', icon: ShieldCheckIcon },
               ]}
             />
@@ -445,22 +392,6 @@ export default function AdminDashboard() {
                         </CardBody>
                       </Card>
 
-                      <Card className="shadow-lg">
-                        <CardBody className="p-6">
-                          <div className="flex items-center justify-between mb-4">
-                            <div className="p-3 bg-purple-100 rounded-lg">
-                              <CurrencyDollarIcon className="w-6 h-6 text-purple-600" />
-                            </div>
-                            <Chip value="MRR" color="purple" variant="ghost" />
-                          </div>
-                          <Typography variant="h3" color="blue-gray" className="mb-2">
-                            ₹{billing?.overview.monthlyRecurringRevenue.toLocaleString() || '0'}
-                          </Typography>
-                          <Typography color="gray" className="text-sm">
-                            Monthly Recurring Revenue
-                          </Typography>
-                        </CardBody>
-                      </Card>
 
                       <Card className="shadow-lg">
                         <CardBody className="p-6">
@@ -874,147 +805,6 @@ export default function AdminDashboard() {
                               </div>
                             );
                           })}
-                        </div>
-                      </CardBody>
-                    </Card>
-                  </div>
-                )}
-
-              {/* Billing Tab */}
-              {activeTab === 'billing' && billing && (
-                  <div className="space-y-6">
-                    {/* Revenue Overview */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                      <Card className="shadow-lg">
-                        <CardBody className="p-6">
-                          <Typography variant="h6" color="blue-gray" className="mb-2">
-                            MRR
-                          </Typography>
-                          <Typography variant="h3" color="blue-gray" className="mb-2">
-                            ₹{billing.overview.monthlyRecurringRevenue.toLocaleString()}
-                          </Typography>
-                          <Typography color="gray" className="text-sm">
-                            Monthly Recurring Revenue
-                          </Typography>
-                        </CardBody>
-                      </Card>
-                      <Card className="shadow-lg">
-                        <CardBody className="p-6">
-                          <Typography variant="h6" color="blue-gray" className="mb-2">
-                            Total Revenue
-                          </Typography>
-                          <Typography variant="h3" color="blue-gray" className="mb-2">
-                            ₹{billing.overview.totalRevenue.toLocaleString()}
-                          </Typography>
-                          <Typography color="gray" className="text-sm">
-                            All Time
-                          </Typography>
-                        </CardBody>
-                      </Card>
-                      <Card className="shadow-lg">
-                        <CardBody className="p-6">
-                          <Typography variant="h6" color="blue-gray" className="mb-2">
-                            ARPU
-                          </Typography>
-                          <Typography variant="h3" color="blue-gray" className="mb-2">
-                            ₹{billing.overview.arpu.toLocaleString()}
-                          </Typography>
-                          <Typography color="gray" className="text-sm">
-                            Average Revenue Per User
-                          </Typography>
-                        </CardBody>
-                      </Card>
-                      <Card className="shadow-lg">
-                        <CardBody className="p-6">
-                          <Typography variant="h6" color="blue-gray" className="mb-2">
-                            Churn Rate
-                          </Typography>
-                          <Typography variant="h3" color="blue-gray" className="mb-2">
-                            {billing.overview.churnRate}%
-                          </Typography>
-                          <Typography color="gray" className="text-sm">
-                            Cancellation Rate
-                          </Typography>
-                        </CardBody>
-                      </Card>
-                    </div>
-
-                    {/* Revenue by Plan */}
-                    <Card className="shadow-lg">
-                      <CardBody className="p-6">
-                        <Typography variant="h6" color="blue-gray" className="mb-6">
-                          Revenue by Plan
-                        </Typography>
-                        <div className="space-y-4">
-                          {Object.entries(billing.revenueByPlan).map(([plan, revenue]) => (
-                            <div key={plan}>
-                              <div className="flex items-center justify-between mb-2">
-                                <Typography variant="small" color="blue-gray" className="font-medium">
-                                  {plan}
-                                </Typography>
-                                <Typography variant="small" color="gray" className="font-medium">
-                                  ₹{revenue.toLocaleString()}
-                                </Typography>
-                              </div>
-                              <div className="w-full bg-gray-200 rounded-full h-2">
-                                <div
-                                  className="bg-gray-900 h-2 rounded-full"
-                                  style={{ 
-                                    width: `${billing.overview.monthlyRecurringRevenue > 0 
-                                      ? (revenue / billing.overview.monthlyRecurringRevenue) * 100 
-                                      : 0}%` 
-                                  }}
-                                ></div>
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      </CardBody>
-                    </Card>
-
-                    {/* Recent Transactions */}
-                    <Card className="shadow-lg">
-                      <CardBody className="p-6">
-                        <Typography variant="h6" color="blue-gray" className="mb-6">
-                          Recent Transactions
-                        </Typography>
-                        <div className="overflow-x-auto">
-                          <table className="w-full">
-                            <thead>
-                              <tr className="border-b border-gray-200">
-                                <th className="text-left py-3 px-4 text-sm font-semibold text-gray-700">Date</th>
-                                <th className="text-left py-3 px-4 text-sm font-semibold text-gray-700">Plan</th>
-                                <th className="text-left py-3 px-4 text-sm font-semibold text-gray-700">Amount</th>
-                                <th className="text-left py-3 px-4 text-sm font-semibold text-gray-700">Status</th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {billing.recentTransactions.map((tx) => (
-                                <tr key={tx.id} className="border-b border-gray-100">
-                                  <td className="py-3 px-4">
-                                    <Typography variant="small" color="gray">
-                                      {new Date(tx.createdAt).toLocaleDateString()}
-                                    </Typography>
-                                  </td>
-                                  <td className="py-3 px-4">
-                                    <Chip value={tx.plan} color="blue" variant="ghost" />
-                                  </td>
-                                  <td className="py-3 px-4">
-                                    <Typography variant="small" color="blue-gray" className="font-medium">
-                                      ₹{parseFloat(tx.amount || '0').toLocaleString()}
-                                    </Typography>
-                                  </td>
-                                  <td className="py-3 px-4">
-                                    <Chip
-                                      value={tx.status}
-                                      color={tx.status === 'paid' ? 'green' : 'gray'}
-                                      variant="ghost"
-                                    />
-                                  </td>
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
                         </div>
                       </CardBody>
                     </Card>

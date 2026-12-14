@@ -10,7 +10,6 @@ const COLUMNS = [
     title: "Product",
     links: [
       { href: "/app", label: "Open the app" },
-      { href: "/pricing", label: "Pricing" },
       { href: "/learning", label: "Learning materials" },
     ],
   },
@@ -27,7 +26,6 @@ const COLUMNS = [
     links: [
       { href: "/legal/terms", label: "Terms of service" },
       { href: "/legal/privacy", label: "Privacy policy" },
-      { href: "/legal/refund", label: "Refund policy" },
     ],
   },
 ];

@@ -9,13 +9,11 @@ import { Logo } from "@/components/ui";
 const PUBLIC_LINKS = [
   { href: "/", label: "Home" },
   { href: "/learning", label: "Learning" },
-  { href: "/pricing", label: "Pricing" },
   { href: "/about", label: "About" },
 ];
 
 const ACCOUNT_LINKS = [
   { href: "/profile", label: "Profile", icon: "fa-user" },
-  { href: "/profile/billing", label: "Billing", icon: "fa-credit-card" },
   { href: "/profile/usage", label: "Usage", icon: "fa-chart-simple" },
   { href: "/profile/security", label: "Security", icon: "fa-shield-halved" },
   { href: "/notifications", label: "Notifications", icon: "fa-bell" },
@@ -142,7 +140,7 @@ export function NavbarClient() {
             <Avatar src={user?.avatar} name={user?.firstName} size={40} />
             <div className="min-w-0">
               <p className="truncate text-sm font-semibold text-gray-900">{user?.firstName || "Student"}</p>
-              <span className="badge-brand mt-0.5">{user?.plan || "Basic"} plan</span>
+              <p className="truncate text-xs text-gray-500">{user?.email}</p>
             </div>
           </div>
           <div className="py-1.5">
