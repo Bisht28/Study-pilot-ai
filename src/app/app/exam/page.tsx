@@ -1268,7 +1268,7 @@ export default function ExamPage() {
                                   Question:
                                 </Typography>
                                 <div className="text-gray-900 text-lg leading-relaxed font-medium">
-                                  <ScientificRenderer content={solution.question} type="math" />
+                                  <ScientificRenderer content={solution.question} />
                                 </div>
                               </div>
 
@@ -1303,7 +1303,7 @@ export default function ExamPage() {
                                               {optionLetter}
                                             </div>
                                             <div className="flex-1 text-gray-900 text-base leading-relaxed">
-                                              <ScientificRenderer content={option} type="math" />
+                                              <ScientificRenderer content={option} />
                                             </div>
                                             {isCorrect && (
                                               <div className="flex-shrink-0">
@@ -1336,7 +1336,7 @@ export default function ExamPage() {
                                         return (
                                           <>
                                             <span className="mr-2">Option {optionLetter}:</span>
-                                            <ScientificRenderer content={solution.options[solution.correctAnswer]} type="math" />
+                                            <ScientificRenderer content={solution.options[solution.correctAnswer]} />
                                           </>
                                         );
                                       }
@@ -1350,7 +1350,7 @@ export default function ExamPage() {
                                             return (
                                               <>
                                                 <span className="mr-2">Option {letter}:</span>
-                                                <ScientificRenderer content={solution.options[index]} type="math" />
+                                                <ScientificRenderer content={solution.options[index]} />
                                               </>
                                             );
                                           }
@@ -1358,7 +1358,7 @@ export default function ExamPage() {
                                       }
                                     }
                                     // For non-MCQ or if we can't determine the option, display as-is
-                                    return <ScientificRenderer content={typeof solution.correctAnswer === 'string' ? solution.correctAnswer : String(solution.correctAnswer)} type="math" />;
+                                    return <ScientificRenderer content={typeof solution.correctAnswer === 'string' ? solution.correctAnswer : String(solution.correctAnswer)} />;
                                   })()}
                                 </div>
                               </div>
@@ -1386,7 +1386,7 @@ export default function ExamPage() {
                                           key={pIdx} 
                                           className={`mb-3 last:mb-0 ${isStep ? 'pl-4 border-l-2 border-blue-300' : ''}`}
                                         >
-                                          <ScientificRenderer content={trimmedPara} type="math" />
+                                          <ScientificRenderer content={trimmedPara} />
                                         </div>
                                       );
                                     })}
@@ -1659,7 +1659,7 @@ export default function ExamPage() {
                             )}
                           </div>
                           <div className="mb-6">
-                            <ScientificRenderer content={reviewQ.question} type="auto" />
+                            <ScientificRenderer content={reviewQ.question} />
                           </div>
 
                           {((reviewQ.type === 'mcq' || (reviewQ.options && reviewQ.options.length > 0)) && reviewQ.options && reviewQ.options.length > 0) ? (
@@ -1696,7 +1696,7 @@ export default function ExamPage() {
                                           {String.fromCharCode(65 + idx)}
                                         </div>
                                         <div className="flex-1">
-                                          <ScientificRenderer content={option} type="auto" />
+                                          <ScientificRenderer content={option} />
                                           <div className="mt-2 flex flex-wrap gap-2">
                                             {isCorrectAnswer && (
                                               <Typography variant="small" className="text-green-700 font-semibold">
@@ -1730,18 +1730,18 @@ export default function ExamPage() {
                                   {(() => {
                                     // Use finalAnswer if available, otherwise derive from correctAnswer
                                     if (reviewQ.finalAnswer) {
-                                      return <ScientificRenderer content={reviewQ.finalAnswer} type="math" />;
+                                      return <ScientificRenderer content={reviewQ.finalAnswer} />;
                                     }
                                     // Fallback: derive from correctAnswer
                                     if (typeof reviewQ.correctAnswer === 'number' && reviewQ.options && reviewQ.options[reviewQ.correctAnswer]) {
                                       return (
                                         <>
                                           <span className="mr-2">Option {String.fromCharCode(65 + reviewQ.correctAnswer)}:</span>
-                                          <ScientificRenderer content={reviewQ.options[reviewQ.correctAnswer]} type="math" />
+                                          <ScientificRenderer content={reviewQ.options[reviewQ.correctAnswer]} />
                                         </>
                                       );
                                     }
-                                    return <ScientificRenderer content={typeof reviewQ.correctAnswer === 'string' ? reviewQ.correctAnswer : String(reviewQ.correctAnswer)} type="auto" />;
+                                    return <ScientificRenderer content={typeof reviewQ.correctAnswer === 'string' ? reviewQ.correctAnswer : String(reviewQ.correctAnswer)} />;
                                   })()}
                                 </div>
                               </div>
@@ -1772,7 +1772,7 @@ export default function ExamPage() {
                                 </div>
                                 <div className="text-gray-900 whitespace-pre-wrap p-3 bg-white rounded border border-gray-200 mt-2">
                                   {typeof userAnswer === 'string' && userAnswer.trim() !== '' ? (
-                                    <ScientificRenderer content={userAnswer} type="auto" />
+                                    <ScientificRenderer content={userAnswer} />
                                   ) : (
                                     <Typography variant="small" className="text-gray-500 italic">
                                       No answer provided
@@ -1790,7 +1790,7 @@ export default function ExamPage() {
                                   </Typography>
                                 </div>
                                 <div className="text-green-900 font-semibold text-base mt-3 p-4 bg-white rounded border border-green-200">
-                                  <ScientificRenderer content={reviewQ.finalAnswer || (typeof reviewQ.correctAnswer === 'string' ? reviewQ.correctAnswer : String(reviewQ.correctAnswer))} type="auto" />
+                                  <ScientificRenderer content={reviewQ.finalAnswer || (typeof reviewQ.correctAnswer === 'string' ? reviewQ.correctAnswer : String(reviewQ.correctAnswer))} />
                                 </div>
                               </div>
                               
@@ -1806,7 +1806,7 @@ export default function ExamPage() {
                                   <ul className="list-disc list-inside space-y-2 mt-3">
                                     {reviewQ.keyPoints.map((point, idx) => (
                                       <li key={idx} className="text-blue-900 text-sm p-2 bg-white rounded border border-blue-200">
-                                        <ScientificRenderer content={point} type="auto" />
+                                        <ScientificRenderer content={point} />
                                       </li>
                                     ))}
                                   </ul>
@@ -1869,7 +1869,7 @@ export default function ExamPage() {
                                     key={pIdx} 
                                     className={`mb-3 last:mb-0 ${isStep ? 'pl-4 border-l-2 border-blue-300' : ''}`}
                                   >
-                                    <ScientificRenderer content={trimmedPara} type="math" />
+                                    <ScientificRenderer content={trimmedPara} />
                                   </div>
                                 );
                               })}
@@ -1920,7 +1920,7 @@ export default function ExamPage() {
                 </div>
 
                 <div className="mb-6">
-                  <ScientificRenderer content={currentQ.question} type="auto" />
+                  <ScientificRenderer content={currentQ.question} />
                 </div>
 
                 {((currentQ.type === 'mcq' || (currentQ.options && currentQ.options.length > 0)) && currentQ.options && currentQ.options.length > 0) ? (
@@ -1941,7 +1941,7 @@ export default function ExamPage() {
                           onChange={() => handleAnswerSelect(idx)}
                         />
                         <span className="ml-3">
-                          <ScientificRenderer content={option} type="auto" />
+                          <ScientificRenderer content={option} />
                         </span>
                       </div>
                     ))}

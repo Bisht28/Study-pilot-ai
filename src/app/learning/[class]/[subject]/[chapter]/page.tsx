@@ -658,9 +658,9 @@ export default function ChapterPage() {
                                       }`}
                                     >
                                       {message.isUser ? (
-                                            <ScientificRenderer content={message.text} type="auto" />
+                                            <ScientificRenderer content={message.text} />
                                       ) : (
-                                            <ScientificRenderer content={message.formattedText || formatTextWithHTML(message.text)} type="auto" />
+                                            <ScientificRenderer content={message.formattedText || formatTextWithHTML(message.text)} />
                                           )}
                                         </div>
                                         <div className="mt-3 flex items-center justify-between">

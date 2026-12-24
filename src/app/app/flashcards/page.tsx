@@ -647,7 +647,7 @@ export default function FlashcardsPage() {
                       Question
                     </Typography>
                     <div className="text-center w-full min-h-[150px] flex items-center justify-center">
-                      <ScientificRenderer content={currentCard.question} type="auto" />
+                      <ScientificRenderer content={currentCard.question} />
                     </div>
                     <Button
                       onClick={() => setShowAnswer(true)}
@@ -664,7 +664,7 @@ export default function FlashcardsPage() {
                       Answer
                     </Typography>
                     <div className="text-center w-full min-h-[150px] flex items-center justify-center">
-                      <ScientificRenderer content={currentCard.answer} type="auto" />
+                      <ScientificRenderer content={currentCard.answer} />
                     </div>
                     
                     {currentCard.category && (

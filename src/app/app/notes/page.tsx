@@ -809,7 +809,7 @@ export default function NotesPage() {
                       >
                         <ScientificRenderer 
                           content={formatNoteContent(viewingNote.content)} 
-                          type="auto" 
+                          
                           className="text-gray-900"
                         />
                       </div>
@@ -949,7 +949,7 @@ export default function NotesPage() {
                         <div className="text-sm min-h-[100px] mb-4 line-clamp-4">
                           <ScientificRenderer 
                             content={formatNoteContent(note.content.substring(0, 200))} 
-                            type="auto" 
+                            
                           />
                           {note.content.length > 200 && <span>...</span>}
                         </div>

@@ -10,7 +10,7 @@ import { classSubjects, normalizeClass, chapterCount, SubjectInfo } from '@/data
 type Subject = SubjectInfo;
 
 export default function DocsPage() {
-  const { user } = useUser();
+  const { user, isLoading } = useUser();
   const router = useRouter();
   const [searchQuery, setSearchQuery] = useState('');
   const [subjects, setSubjects] = useState<Subject[]>([]);
@@ -61,6 +61,8 @@ export default function DocsPage() {
     router.push(`/learning/${userClass}/${encodeURIComponent(subject.name.toLowerCase())}`);
   };
 
+
+  if (isLoading) return <Navbar />;
 
   if (!user) {
     return (

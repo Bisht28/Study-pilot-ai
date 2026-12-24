@@ -10,7 +10,7 @@ import { getChaptersForSubject, Chapter } from '@/data/chapterData';
 export default function SubjectPage() {
   const params = useParams();
   const router = useRouter();
-  const { user } = useUser();
+  const { user, isLoading } = useUser();
   const classNumber = params.class as string;
   const subjectName = decodeURIComponent(params.subject as string);
 
@@ -19,6 +19,7 @@ export default function SubjectPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    if (isLoading) return; // Still finding out whether someone is signed in
     if (!user) {
       router.push('/auth/login');
       return;
@@ -31,7 +32,7 @@ export default function SubjectPage() {
     setChapters(subjectChapters);
     
     setLoading(false);
-  }, [user, classNumber, subjectName, router]);
+  }, [user, isLoading, classNumber, subjectName, router]);
 
   const filteredChapters = chapters.filter(chapter =>
     chapter.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -71,6 +72,8 @@ export default function SubjectPage() {
   };
 
   const subjectColor = getSubjectColor(subjectName);
+
+  if (isLoading) return <Navbar />;
 
   if (!user) {
     return (
