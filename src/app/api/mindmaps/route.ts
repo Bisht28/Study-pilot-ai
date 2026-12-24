@@ -3,7 +3,7 @@ import { PrismaDatabase } from '@/lib/prisma-database';
 import { verifyAuth } from '@/lib/auth-middleware';
 import { checkRateLimitEnhanced } from '@/lib/rate-limit-enhanced';
 import { checkAndAwardAchievements } from '@/lib/achievement-system';
-import { openai } from '@/lib/openai-client';
+import { aiErrorResponse, askForJSON } from '@/lib/openai-client';
 
 // GET - Retrieve user mind maps
 export async function GET(request: NextRequest) {
@@ -106,6 +106,8 @@ export async function POST(request: NextRequest) {
         });
       } catch (genError: any) {
         console.error('Error generating mind map:', genError);
+        const aiError = aiErrorResponse(genError);
+        if (aiError) return aiError;
         return NextResponse.json(
           { error: 'Failed to generate mind map: ' + genError.message },
           { status: 500 }
@@ -333,10 +335,10 @@ Rules:
 - Sub-branches can have 2-4 sub-sub-branches for detailed breakdown
 - Use educational color scheme (blues, greens, purples, oranges)
 - Descriptions should be educational and help understand the topic
+- Keep the whole map to 45 items or fewer, choosing the most important ones
 - Return ONLY valid JSON, no explanations`;
 
-  try {
-    const completion = await openai.chat.completions.create({
+  return askForJSON({
       model: 'gpt-4o',
       messages: [
         {
@@ -348,54 +350,7 @@ Rules:
           content: prompt,
         },
       ],
-      max_tokens: 4000,
+      max_tokens: 5000,
       temperature: 0.7,
-    });
-
-    const responseText = completion.choices[0]?.message?.content || '{}';
-    
-    // Clean the response
-    const cleanedResponse = responseText
-      .replace(/```json\n?/g, '')
-      .replace(/```\n?/g, '')
-      .trim();
-
-    const structure = JSON.parse(cleanedResponse);
-    
-    // Validate structure
-    if (!structure.centralTopic || !structure.branches) {
-      throw new Error('Invalid mind map structure generated');
-    }
-
-    return structure;
-  } catch (error: any) {
-    console.error('Error generating mind map structure:', error);
-    // Return a simple fallback structure
-    return {
-      centralTopic: topic,
-      branches: [
-        {
-          id: 'branch1',
-          label: 'Key Concepts',
-          description: 'Fundamental ideas and principles related to this topic',
-          color: '#3b82f6',
-          children: []
-        },
-        {
-          id: 'branch2',
-          label: 'Applications',
-          description: 'Practical uses and real-world applications',
-          color: '#10b981',
-          children: []
-        },
-        {
-          id: 'branch3',
-          label: 'Examples',
-          description: 'Illustrative examples and case studies',
-          color: '#8b5cf6',
-          children: []
-        }
-      ]
-    };
-  }
+    }, { shortenIfNeeded: true, minOutput: 5000 }, (value) => !!value.centralTopic && Array.isArray(value.branches) && value.branches.length > 0);
 }

@@ -1,4 +1,4 @@
-import { openai } from '@/lib/openai-client';
+import { getAIProvider, openai } from '@/lib/openai-client';
 
 export interface CategorizationResult {
   category: string;
@@ -15,6 +15,8 @@ export async function categorizeQuestion(
   question: string,
   answer?: string
 ): Promise<CategorizationResult> {
+  // Keep Groq's small daily allowance for answering questions, not labelling them.
+  if (getAIProvider() === 'groq') return fallbackCategorization(question);
   try {
     const prompt = `Analyze the following educational question and categorize it.
 

@@ -1,13 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { getSpeechClient } from '@/lib/openai-client';
 
-// Only initialize OpenAI if API key is available
-let openai: any = null;
-if (process.env.OPENAI_API_KEY) {
-  const OpenAI = require('openai').default;
-  openai = new OpenAI({
-    apiKey: process.env.OPENAI_API_KEY,
-  });
-}
+// Needs an OpenAI key. Without one the page falls back to the browser's own voice.
+const openai = getSpeechClient();
 
 // OpenAI TTS language mapping
 const languageMapping: { [key: string]: string } = {
@@ -85,7 +80,7 @@ export async function POST(request: NextRequest) {
     // Check if OpenAI is available
     if (!openai) {
       return NextResponse.json(
-        { error: 'OpenAI TTS service not configured. Please set OPENAI_API_KEY environment variable.' },
+        { error: 'Server voice is not set up. Use the browser voice instead.' },
         { status: 503 }
       );
     }

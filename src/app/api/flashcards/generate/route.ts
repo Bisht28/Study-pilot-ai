@@ -3,7 +3,7 @@ import { PrismaDatabase } from '@/lib/prisma-database';
 import { verifyAuth } from '@/lib/auth-middleware';
 import { checkRateLimitEnhanced } from '@/lib/rate-limit-enhanced';
 import { checkAndAwardAchievements } from '@/lib/achievement-system';
-import { openai } from '@/lib/openai-client';
+import { AIError, aiErrorResponse, askForJSON, isAIConfigured } from '@/lib/openai-client';
 
 export async function POST(request: NextRequest) {
   try {
@@ -38,11 +38,9 @@ export async function POST(request: NextRequest) {
       category = topic.trim();
     }
 
-    // Check if OpenAI API key is configured
-    const openaiApiKey = process.env.OPENAI_API_KEY;
-    if (!openaiApiKey) {
+    if (!isAIConfigured()) {
       return NextResponse.json(
-        { error: 'OpenAI API key not configured' },
+        { error: 'The AI is not set up yet. Please try again later.' },
         { status: 503 }
       );
     }
@@ -130,6 +128,8 @@ export async function POST(request: NextRequest) {
 
     } catch (genError: any) {
       console.error('Error generating flashcards:', genError);
+      const aiError = aiErrorResponse(genError);
+      if (aiError) return aiError;
       return NextResponse.json(
         { error: 'Failed to generate flashcards: ' + genError.message },
         { status: 500 }
@@ -195,7 +195,7 @@ Rules:
 - Each flashcard should cover different concepts from the conversation`;
 
   try {
-    const completion = await openai.chat.completions.create({
+    const flashcards = await askForJSON({
       model: 'gpt-4o',
       messages: [
         {
@@ -209,17 +209,8 @@ Rules:
       ],
       max_tokens: 4000,
       temperature: 0.7,
-    });
+    }, { shortenIfNeeded: true, minOutput: 3000 }, (value) => Array.isArray(value) && value.length > 0);
 
-    const responseText = completion.choices[0]?.message?.content || '[]';
-    
-    // Clean the response
-    const cleanedResponse = responseText
-      .replace(/```json\n?/g, '')
-      .replace(/```\n?/g, '')
-      .trim();
-
-    const flashcards = JSON.parse(cleanedResponse);
     
     // Validate
     if (!Array.isArray(flashcards) || flashcards.length === 0) {
@@ -243,6 +234,7 @@ Rules:
     return validatedFlashcards;
   } catch (error: any) {
     console.error('Error generating flashcards from conversation:', error);
+    if (error instanceof AIError) throw error;
     throw new Error('Failed to generate flashcards: ' + error.message);
   }
 }
@@ -285,7 +277,7 @@ Rules:
 - Each flashcard should cover different concepts within the topic`;
 
   try {
-    const completion = await openai.chat.completions.create({
+    const flashcards = await askForJSON({
       model: 'gpt-4o',
       messages: [
         {
@@ -299,17 +291,8 @@ Rules:
       ],
       max_tokens: 4000,
       temperature: 0.7,
-    });
+    }, { shortenIfNeeded: true, minOutput: 3000 }, (value) => Array.isArray(value) && value.length > 0);
 
-    const responseText = completion.choices[0]?.message?.content || '[]';
-    
-    // Clean the response
-    const cleanedResponse = responseText
-      .replace(/```json\n?/g, '')
-      .replace(/```\n?/g, '')
-      .trim();
-
-    const flashcards = JSON.parse(cleanedResponse);
     
     // Validate
     if (!Array.isArray(flashcards) || flashcards.length === 0) {
@@ -333,6 +316,7 @@ Rules:
     return validatedFlashcards;
   } catch (error: any) {
     console.error('Error generating flashcards from topic:', error);
+    if (error instanceof AIError) throw error;
     throw new Error('Failed to generate flashcards: ' + error.message);
   }
 }

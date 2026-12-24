@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { PrismaDatabase } from '@/lib/prisma-database';
 import { checkRateLimitEnhanced } from '@/lib/rate-limit-enhanced';
-import { openai } from '@/lib/openai-client';
+import { AIError, aiErrorResponse, askForJSON, isAIConfigured } from '@/lib/openai-client';
 import jwt from 'jsonwebtoken';
 
 const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key-change-in-production';
@@ -61,13 +61,11 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Check if OpenAI API key is configured
-    const openaiApiKey = process.env.OPENAI_API_KEY;
-    if (!openaiApiKey) {
+    if (!isAIConfigured()) {
       return NextResponse.json(
         { 
           success: false,
-          error: 'OpenAI API key not configured',
+          error: 'The AI is not set up yet. Please try again later.',
           code: 'CONFIG_ERROR'
         },
         { status: 503 }
@@ -132,6 +130,8 @@ export async function POST(request: NextRequest) {
 
     } catch (genError: any) {
       console.error('Error generating notes:', genError);
+      const aiError = aiErrorResponse(genError);
+      if (aiError) return aiError;
       return NextResponse.json(
         { 
           success: false,
@@ -204,7 +204,7 @@ Rules:
 - Return ONLY valid JSON, no explanations`;
 
   try {
-    const completion = await openai.chat.completions.create({
+    const notes = await askForJSON({
       model: 'gpt-4o',
       messages: [
         {
@@ -218,26 +218,12 @@ Rules:
       ],
       max_tokens: 3000,
       temperature: 0.7,
-    });
-
-    const responseText = completion.choices[0]?.message?.content || '{}';
-    
-    // Clean the response
-    const cleanedResponse = responseText
-      .replace(/```json\n?/g, '')
-      .replace(/```\n?/g, '')
-      .trim();
-
-    const notes = JSON.parse(cleanedResponse);
-    
-    // Validate
-    if (!notes.title || !notes.content) {
-      throw new Error('Invalid notes structure generated');
-    }
+    }, { shortenIfNeeded: true, minOutput: 3000 }, (value) => !!(value.title && value.content));
 
     return notes;
   } catch (error: any) {
     console.error('Error generating notes from conversation:', error);
+    if (error instanceof AIError) throw error;
     throw new Error('Failed to generate notes: ' + error.message);
   }
 }
@@ -278,7 +264,7 @@ Rules:
 - Return ONLY valid JSON, no explanations`;
 
   try {
-    const completion = await openai.chat.completions.create({
+    const notes = await askForJSON({
       model: 'gpt-4o',
       messages: [
         {
@@ -292,26 +278,12 @@ Rules:
       ],
       max_tokens: 3000,
       temperature: 0.7,
-    });
-
-    const responseText = completion.choices[0]?.message?.content || '{}';
-    
-    // Clean the response
-    const cleanedResponse = responseText
-      .replace(/```json\n?/g, '')
-      .replace(/```\n?/g, '')
-      .trim();
-
-    const notes = JSON.parse(cleanedResponse);
-    
-    // Validate
-    if (!notes.title || !notes.content) {
-      throw new Error('Invalid notes structure generated');
-    }
+    }, { shortenIfNeeded: true, minOutput: 3000 }, (value) => !!(value.title && value.content));
 
     return notes;
   } catch (error: any) {
     console.error('Error generating notes from topic:', error);
+    if (error instanceof AIError) throw error;
     throw new Error('Failed to generate notes: ' + error.message);
   }
 }

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { openai } from '@/lib/openai-client';
+import { AIError, aiErrorResponse, openai, replyText } from '@/lib/openai-client';
 import { contextManager } from '@/utils/contextManager';
 import { PrismaDatabase } from '@/lib/prisma-database';
 import { getPlanFeatures, hasReachedConversationLimit, canUseFeature } from '@/utils/planLimits';
@@ -198,6 +198,8 @@ export async function POST(request: NextRequest) {
 
   } catch (error) {
     console.error('Mobile chat API error:', error);
+    const aiError = aiErrorResponse(error);
+    if (aiError) return aiError;
     
     return NextResponse.json({
       success: false,
@@ -281,12 +283,13 @@ Current conversation context:${sessionContext ? `\n\nSession Summary: ${sessionC
       messages: messages,
       max_tokens: 800, // Shorter for mobile
       temperature: 0.7,
-    });
+    }, { shortenIfNeeded: true });
 
-    return completion.choices[0]?.message?.content || 'I apologize, but I could not generate a response. Please try again.';
+    return replyText(completion) || 'I apologize, but I could not generate a response. Please try again.';
 
   } catch (error) {
     console.error('AI response generation error:', error);
+    if (error instanceof AIError) throw error;
     return `I'm here to help with your homework! I can assist with various subjects including math, science, English, history, and more. What would you like help with today?`;
   }
 }

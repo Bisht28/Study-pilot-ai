@@ -5,7 +5,7 @@ import { checkRateLimitEnhanced } from '@/lib/rate-limit-enhanced';
 // Force Node.js runtime for PDF parsing compatibility
 // pdfjs-dist and canvas don't work on Edge runtime
 export const runtime = 'nodejs';
-export const maxDuration = 60; // 60 seconds for PDF extraction
+export const maxDuration = 120; // Scanned PDFs wait for the AI's per-minute limit
 export const preferredRegion = 'auto'; // Use auto region selection
 
 // Lazy import to avoid breaking the app if pdfExtractor has issues
@@ -124,9 +124,15 @@ export async function POST(request: NextRequest) {
         numPages: extractionResult.numPages
       });
 
+      const { pagesRead, numPages } = extractionResult;
+      const partlyRead = !!pagesRead && !!numPages && pagesRead < numPages;
+
       return NextResponse.json({
         success: true,
-        text: extractionResult.text,
+        text: partlyRead
+          ? `${extractionResult.text}\n\n[Only the first ${pagesRead} of ${numPages} scanned pages could be read, because the free AI limit was reached. Tell the student this.]`
+          : extractionResult.text,
+        pagesRead,
         numPages: extractionResult.numPages,
         fileName: file.name,
         fileSize: file.size

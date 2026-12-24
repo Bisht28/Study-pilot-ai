@@ -1015,7 +1015,7 @@ export default function WebApp() {
       // Create enhanced message with image context
       const enhancedMessage = extractedText 
         ? `${prompt}\n\n[Image contains the following text:]\n${extractedText}`
-        : `${prompt}\n\n[Image uploaded - please analyze based on the prompt]`;
+        : `${prompt}\n\n[The student attached an image, but no text could be read from it. Say so, and ask them to type the question or send a clearer photo. Do not guess what the image shows.]`;
 
       // Call the chat API with enhanced context
       const response = await fetch('/api/chat', {

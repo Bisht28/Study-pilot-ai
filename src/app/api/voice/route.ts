@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import OpenAI from 'openai';
+import { AIError, aiErrorResponse, openai, replyText } from '@/lib/openai-client';
 import { contextManager } from '@/utils/contextManager';
 import { detectLanguage, formatLanguagePrompt, cleanMessageForLanguage } from '@/utils/languageDetector';
 import { PrismaDatabase } from '@/lib/prisma-database';
@@ -144,6 +144,8 @@ export async function POST(request: NextRequest) {
 
   } catch (error) {
     console.error('❌ Voice API error:', error);
+    const aiError = aiErrorResponse(error, { transcribedText: '', aiResponse: '' });
+    if (aiError) return aiError;
     
     return NextResponse.json({
       success: false,
@@ -158,11 +160,6 @@ async function convertSpeechToText(audioFile: File): Promise<string> {
   try {
     console.log('🎤 Starting OpenAI Whisper speech-to-text processing...');
     
-    // Initialize OpenAI client
-    const openai = new OpenAI({
-      apiKey: process.env.OPENAI_API_KEY,
-    });
-
     // Convert audio file to buffer
     const audioBuffer = Buffer.from(await audioFile.arrayBuffer());
     
@@ -190,6 +187,7 @@ async function convertSpeechToText(audioFile: File): Promise<string> {
     
   } catch (error) {
     console.error('❌ Speech-to-text error:', error);
+    if (error instanceof AIError) throw error;
     
     // Return empty string instead of mock data to avoid confusion
     console.log('🔄 Speech-to-text failed, returning empty transcription...');
@@ -207,11 +205,6 @@ async function generateAIResponse(
   mode: string = 'standard'
 ): Promise<string> {
   try {
-    // Initialize OpenAI client
-    const openai = new OpenAI({
-      apiKey: process.env.OPENAI_API_KEY,
-    });
-
     // Detect language from the transcribed text
     const languageInfo = detectLanguage(transcribedText);
     const cleanedText = cleanMessageForLanguage(transcribedText, languageInfo);
@@ -392,12 +385,13 @@ Please provide a helpful, educational response that:
       messages: messages,
       max_tokens: maxTokens,
       temperature: isAdvancedReasoning ? 0.6 : 0.7, // Lower temperature for more focused reasoning
-    });
+    }, { shortenIfNeeded: true });
 
-    return completion.choices[0]?.message?.content || 'I apologize, but I could not generate a response. Please try again.';
+    return replyText(completion) || 'I apologize, but I could not generate a response. Please try again.';
 
   } catch (error) {
     console.error('AI response generation error:', error);
+    if (error instanceof AIError) return error.message;
     
     // Fallback response for voice input
     return `I'm here to help with your homework! I can assist with various subjects including math, science, English, history, and more. Could you please repeat your question or ask me about a specific topic you're studying?`;

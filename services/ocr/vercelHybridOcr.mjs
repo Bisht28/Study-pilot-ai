@@ -1,11 +1,11 @@
 import axios from 'axios';
+import { AIError, getAIProvider, openai } from '../../src/lib/openai-client.ts';
 
 class VercelHybridOCRService {
   constructor() {
     this.geminiApiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY;
-    this.openaiApiKey = process.env.OPENAI_API_KEY;
     this.isGeminiConfigured = !!this.geminiApiKey;
-    this.isOpenAIConfigured = !!this.openaiApiKey;
+    this.isOpenAIConfigured = getAIProvider() !== null; // Groq or OpenAI
     
     console.log('🚀 Vercel Hybrid OCR Service initialized');
     console.log(`   ✅ Google Vision: ${this.isGeminiConfigured ? 'Configured' : 'Not configured'}`);
@@ -16,6 +16,7 @@ class VercelHybridOCRService {
     const startTime = Date.now();
     const results = [];
     const errors = [];
+    let aiMessage; // Shown to the student when an AI limit is the reason
 
     try {
       console.log('🔍 Vercel Hybrid OCR processing started...');
@@ -48,6 +49,7 @@ class VercelHybridOCRService {
             console.log('✅ OpenAI Vision completed');
           } else {
             errors.push({ engine: 'openai-vision', error: openaiVisionResult.error || 'No text extracted' });
+            aiMessage = openaiVisionResult.aiMessage;
             console.log('⚠️ OpenAI Vision failed');
           }
         } catch (e) {
@@ -71,6 +73,7 @@ class VercelHybridOCRService {
         languages: finalResult.languages,
         engines: finalResult.engines,
         source: 'vercel-hybrid-ocr',
+        aiMessage,
         processingTime: processingTime,
         details: {
           individualResults: results,
@@ -133,43 +136,31 @@ class VercelHybridOCRService {
 
   async runOpenAIVision(imageBuffer) {
     try {
+      if (imageBuffer.subarray(0, 5).toString() === '%PDF-') {
+        throw new Error('This is a PDF, not an image');
+      }
       const base64Image = imageBuffer.toString('base64');
       const mimeType = this.detectImageType(imageBuffer);
 
-      const response = await axios.post(
-        'https://api.openai.com/v1/chat/completions',
-        {
-          model: 'gpt-4o-mini',
-          messages: [
-            {
-              role: 'user',
-              content: [
-                {
-                  type: 'text',
-                  text: 'Extract all visible text from this image accurately. Return ONLY the extracted text without any explanations or commentary.'
-                },
-                {
-                  type: 'image_url',
-                  image_url: {
-                    url: `data:${mimeType};base64,${base64Image}`
-                  }
-                }
-              ]
-            }
-          ],
-          max_tokens: 2000,
-          temperature: 0.0
-        },
-        {
-          headers: {
-            'Authorization': `Bearer ${this.openaiApiKey}`,
-            'Content-Type': 'application/json'
-          },
-          timeout: 30000
-        }
-      );
+      const completion = await openai.chat.completions.create({
+        model: 'gpt-4o-mini',
+        messages: [
+          {
+            role: 'user',
+            content: [
+              {
+                type: 'text',
+                text: 'Extract all visible text from this image accurately. Return ONLY the extracted text without any explanations or commentary.'
+              },
+              { type: 'image_url', image_url: { url: `data:${mimeType};base64,${base64Image}` } }
+            ]
+          }
+        ],
+        max_tokens: 2000,
+        temperature: 0.0
+      }, { patience: 20 });
 
-      const extractedText = response.data.choices?.[0]?.message?.content || '';
+      const extractedText = completion.choices?.[0]?.message?.content || '';
       const cleanedText = extractedText.trim().replace(/^(Here is the text|The text in the image|Extracted text|Text from image)[:\s]*/i, '').replace(/\n\s*\n/g, '\n').trim();
       
       return {
@@ -180,7 +171,7 @@ class VercelHybridOCRService {
         rawResponse: extractedText
       };
     } catch (error) {
-      return { success: false, text: '', confidence: 0.1, languages: [], error: error.message };
+      return { success: false, text: '', confidence: 0.1, languages: [], error: error.message, aiMessage: error instanceof AIError ? error.message : undefined };
     }
   }
 

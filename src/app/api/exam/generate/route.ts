@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { AIError, aiErrorResponse, askForJSON, isAIConfigured } from '@/lib/openai-client';
 import { verifyAuth } from '@/lib/auth-middleware';
 import { checkRateLimitEnhanced } from '@/lib/rate-limit-enhanced';
 
@@ -38,17 +39,16 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Check if OpenAI API key is configured
-    const openaiApiKey = process.env.OPENAI_API_KEY;
-    if (!openaiApiKey) {
+    if (!isAIConfigured()) {
       return NextResponse.json(
-        { error: 'OpenAI API key not configured' },
+        { error: 'The AI is not set up yet. Please try again later.' },
         { status: 503 }
       );
     }
 
     // If questionTypes is provided, use it; otherwise fall back to old format
     let allQuestions: any[] = [];
+    let limitError: AIError | null = null;
     
     if (questionTypes && Object.keys(questionTypes).length > 0) {
       // Generate questions for each type
@@ -125,47 +125,21 @@ IMPORTANT:
           }
 
           try {
-            const response = await fetch('https://api.openai.com/v1/chat/completions', {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${openaiApiKey}`,
-              },
-              body: JSON.stringify({
-                model: 'gpt-4o-mini',
-                messages: [
-                  {
-                    role: 'system',
-                    content: 'You are an expert educator creating educational questions. Always respond with valid JSON only. CRITICAL: Ensure the correctAnswer index matches the option described in the explanation. The explanation must explicitly state which option (A, B, C, or D) is correct.',
-                  },
-                  {
-                    role: 'user',
-                    content: questionTypePrompt,
-                  },
-                ],
-                temperature: 0.7,
-                max_tokens: questionFormat === 'mcq' ? 2000 : 4000,
-              }),
-            });
-
-            if (!response.ok) {
-              const error = await response.json();
-              console.error('OpenAI API error:', error);
-              continue; // Skip this question type if it fails
-            }
-
-            const data = await response.json();
-            const content = data.choices[0]?.message?.content || '[]';
-
-            // Parse JSON response
-            let questions;
-            try {
-              const cleanedContent = content.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
-              questions = JSON.parse(cleanedContent);
-            } catch (parseError) {
-              console.error('Failed to parse OpenAI response:', parseError);
-              continue; // Skip this question type if parsing fails
-            }
+            const questions = await askForJSON({
+              model: 'gpt-4o-mini',
+              messages: [
+                {
+                  role: 'system',
+                  content: 'You are an expert educator creating educational questions. Always respond with valid JSON only. CRITICAL: Ensure the correctAnswer index matches the option described in the explanation. The explanation must explicitly state which option (A, B, C, or D) is correct.',
+                },
+                {
+                  role: 'user',
+                  content: questionTypePrompt,
+                },
+              ],
+              temperature: 0.7,
+              max_tokens: questionFormat === 'mcq' ? 3000 : 4000,
+            }, { careful: true }, Array.isArray);
 
             // Format questions based on type
             const formattedQuestions = questions.map((q: any, index: number) => {
@@ -227,6 +201,7 @@ IMPORTANT:
             allQuestions = [...allQuestions, ...formattedQuestions];
           } catch (error) {
             console.error(`Error generating ${typeKey} questions:`, error);
+            if (error instanceof AIError) limitError = error;
             // Continue with other question types
           }
         }
@@ -265,53 +240,21 @@ VERIFY: Before finalizing each question, ensure:
 - explanation provides step-by-step reasoning
 Make sure the questions are educational, appropriate, and test understanding of the topic.`;
 
-      const response = await fetch('https://api.openai.com/v1/chat/completions', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${openaiApiKey}`,
-        },
-        body: JSON.stringify({
-          model: 'gpt-4o-mini',
-          messages: [
-            {
-              role: 'system',
-              content: 'You are an expert educator creating educational questions. Always respond with valid JSON only. CRITICAL: Ensure the correctAnswer index matches the option described in the explanation. The explanation must explicitly state which option (A, B, C, or D) is correct.',
-            },
-            {
-              role: 'user',
-              content: prompt,
-            },
-          ],
-          temperature: 0.7,
-          max_tokens: 2000,
-        }),
-      });
-
-      if (!response.ok) {
-        const error = await response.json();
-        console.error('OpenAI API error:', error);
-        return NextResponse.json(
-          { error: 'Failed to generate questions', details: error },
-          { status: 500 }
-        );
-      }
-
-      const data = await response.json();
-      const content = data.choices[0]?.message?.content || '[]';
-
-      // Parse JSON response
-      let questions;
-      try {
-        const cleanedContent = content.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
-        questions = JSON.parse(cleanedContent);
-      } catch (parseError) {
-        console.error('Failed to parse OpenAI response:', parseError);
-        return NextResponse.json(
-          { error: 'Failed to parse generated questions' },
-          { status: 500 }
-        );
-      }
+      const questions = await askForJSON({
+        model: 'gpt-4o-mini',
+        messages: [
+          {
+            role: 'system',
+            content: 'You are an expert educator creating educational questions. Always respond with valid JSON only. CRITICAL: Ensure the correctAnswer index matches the option described in the explanation. The explanation must explicitly state which option (A, B, C, or D) is correct.',
+          },
+          {
+            role: 'user',
+            content: prompt,
+          },
+        ],
+        temperature: 0.7,
+        max_tokens: 3000,
+      }, { careful: true }, Array.isArray);
 
       // Validate and format questions
       allQuestions = questions.map((q: any, index: number) => {
@@ -350,6 +293,8 @@ Make sure the questions are educational, appropriate, and test understanding of 
     }
 
     if (allQuestions.length === 0) {
+      const aiError = aiErrorResponse(limitError);
+      if (aiError) return aiError;
       return NextResponse.json(
         { error: 'No questions were generated. Please check your question type selections.' },
         { status: 400 }
@@ -366,6 +311,8 @@ Make sure the questions are educational, appropriate, and test understanding of 
     });
   } catch (error) {
     console.error('Generate exam questions error:', error);
+    const aiError = aiErrorResponse(error);
+    if (aiError) return aiError;
     return NextResponse.json(
       { error: 'Failed to generate exam questions' },
       { status: 500 }

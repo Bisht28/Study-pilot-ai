@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { openai } from '@/lib/openai-client';
+import { getSpeechClient } from '@/lib/openai-client';
 
 // Language mapping for TTS
 const languageMapping: { [key: string]: string } = {
@@ -46,12 +46,13 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Check if OpenAI is available
+    // Needs an OpenAI key; apps should fall back to the device's own voice
+    const openai = getSpeechClient();
     if (!openai) {
       return NextResponse.json(
         { 
           success: false,
-          error: 'OpenAI TTS service not configured',
+          error: 'Server voice is not set up. Use the device voice instead.',
           code: 'SERVICE_UNAVAILABLE'
         },
         { status: 503 }

@@ -45,7 +45,7 @@ export async function POST(request: NextRequest) {
         text: '',
         confidence: 0,
         engines: [],
-        error: ocrResult.error || 'No text detected in the image',
+        error: ocrResult.aiMessage || ocrResult.error || 'No text detected in the image',
         details: ocrResult.details
       });
     }

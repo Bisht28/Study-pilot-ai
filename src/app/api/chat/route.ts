@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import OpenAI from 'openai';
+import { AIError, openai, replyText } from '@/lib/openai-client';
 import { contextManager } from '@/utils/contextManager';
 import { PrismaDatabase } from '@/lib/prisma-database';
 import { getPlanFeatures, hasReachedConversationLimit, canUseFeature } from '@/utils/planLimits';
@@ -137,11 +137,6 @@ export async function POST(request: NextRequest) {
       console.error('Context manager error:', contextError);
       // Continue without context management
     }
-
-    // Initialize OpenAI client
-    const openai = new OpenAI({
-      apiKey: process.env.OPENAI_API_KEY,
-    });
 
     // Detect if this is an exam paper to solve
     // Only trigger for explicit exam paper requests or very specific keywords
@@ -404,7 +399,7 @@ Please provide a helpful, educational response that:
           messages: messages,
           max_tokens: maxTokens,
           temperature: isAdvancedReasoning ? 0.6 : 0.7, // Lower temperature for more focused reasoning
-        });
+        }, { shortenIfNeeded: true, patience: 12 });
       } catch (createError: any) {
         console.error('Error creating OpenAI completion:', createError);
         throw new Error(`Failed to create OpenAI request: ${createError?.message || 'Unknown error'}`);
@@ -422,7 +417,7 @@ Please provide a helpful, educational response that:
       }
 
       console.log('OpenAI API call completed successfully');
-      const aiResponse = completion.choices[0]?.message?.content || 'I apologize, but I could not generate a response. Please try again.';
+      const aiResponse = replyText(completion) || 'I apologize, but I could not generate a response. Please try again.';
 
       // Update user stats if user is authenticated
       let updatedUser = null;
@@ -581,6 +576,16 @@ Please provide a helpful, educational response that:
         isExamPaper: isExamPaper
       });
       
+      // Say what went wrong (limit reached, not set up...) instead of a canned reply
+      if (openaiError instanceof AIError) {
+        return NextResponse.json({
+          response: openaiError.message,
+          error: true,
+          code: openaiError.code,
+          timestamp: new Date().toISOString()
+        }, { headers: { 'Cache-Control': 'no-store' } });
+      }
+
       // For exam papers, don't use generic fallback - return a helpful error
       if (isExamPaper) {
         const errorDetails = openaiError?.message || 'Unknown error occurred';

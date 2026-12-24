@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { openai } from '@/lib/openai-client';
+import { AIError, aiErrorResponse, openai, replyText } from '@/lib/openai-client';
 import { PrismaDatabase } from '@/lib/prisma-database';
 import jwt from 'jsonwebtoken';
 
@@ -173,6 +173,8 @@ export async function POST(request: NextRequest) {
 
   } catch (error) {
     console.error('❌ Mobile voice API error:', error);
+    const aiError = aiErrorResponse(error, { transcribedText: '', aiResponse: '' });
+    if (aiError) return aiError;
     
     return NextResponse.json({
       success: false,
@@ -215,6 +217,7 @@ async function convertSpeechToText(audioFile: File): Promise<string> {
     
   } catch (error) {
     console.error('❌ Speech-to-text error:', error);
+    if (error instanceof AIError) throw error;
     return '';
   }
 }
@@ -281,12 +284,13 @@ Current conversation context:${sessionContext ? `\n\nSession Summary: ${sessionC
       messages: messages,
       max_tokens: 600, // Shorter for voice
       temperature: 0.7,
-    });
+    }, { shortenIfNeeded: true });
 
-    return completion.choices[0]?.message?.content || 'I apologize, but I could not generate a response. Please try again.';
+    return replyText(completion) || 'I apologize, but I could not generate a response. Please try again.';
 
   } catch (error) {
     console.error('AI response generation error:', error);
+    if (error instanceof AIError) return error.message;
     return `I'm here to help with your homework! I can assist with various subjects including math, science, English, history, and more. What would you like help with today?`;
   }
 }

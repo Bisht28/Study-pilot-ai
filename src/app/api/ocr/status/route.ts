@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { getAIProvider } from '@/lib/openai-client';
 
 // Import the hybrid OCR service
 import VercelHybridOCRService from '../../../../../services/ocr/vercelHybridOcr.mjs';
@@ -12,7 +13,7 @@ export async function GET(request: NextRequest) {
       timestamp: new Date().toISOString(),
       environment: {
         geminiConfigured: !!process.env.GEMINI_API_KEY,
-        openaiConfigured: !!process.env.OPENAI_API_KEY,
+        aiProvider: getAIProvider(),
         googleVisionConfigured: !!process.env.GOOGLE_CLOUD_VISION_API_KEY
       }
     });

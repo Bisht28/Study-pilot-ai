@@ -350,7 +350,7 @@ export default function ExamPage() {
 
       if (data.success && data.solutions) {
         setPaperSolutions(data.solutions);
-        // Keep metadata as is - no need to update
+        if (data.partial && data.warning) alert(data.warning);
       } else {
         throw new Error(data.error || data.message || 'Failed to solve paper');
       }
@@ -365,8 +365,8 @@ export default function ExamPage() {
       const errorMessage = error.message || 'Failed to solve paper. Please try again.';
       
       // Show more specific error messages
-      if (errorMessage.includes('OpenAI API key')) {
-        alert('OpenAI API key is not configured. Please contact support.');
+      if (errorMessage.includes('AI is not set up')) {
+        alert(errorMessage);
       } else if (errorMessage.includes('Authentication')) {
         alert('Please log in to solve papers.');
       } else if (errorMessage.includes('scanned document') || errorMessage.includes('image-based')) {
@@ -553,8 +553,8 @@ export default function ExamPage() {
       const errorMessage = error.message || 'Failed to generate exam. Please try again.';
       
       // Provide more helpful error messages
-      if (errorMessage.includes('OpenAI API key')) {
-        alert('OpenAI API key is not configured. Please contact support or check your environment variables.');
+      if (errorMessage.includes('AI is not set up')) {
+        alert(errorMessage);
       } else if (errorMessage.includes('Authentication')) {
         alert('Please log in to generate exams.');
       } else if (errorMessage.includes('parse')) {
