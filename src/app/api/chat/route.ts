@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { toPublicUser } from '@/lib/public-user';
+import { requireUser } from '@/lib/auth-middleware';
 import { AIError, openai, replyText } from '@/lib/openai-client';
 import { contextManager } from '@/utils/contextManager';
 import { PrismaDatabase } from '@/lib/prisma-database';
@@ -33,10 +35,9 @@ export async function POST(request: NextRequest) {
       message, 
       conversationHistory, 
       sessionContext, 
-      sessionId = 'default-session',
+      sessionId: browserSessionId = 'default-session',
       inputType = 'text',
       contextMetadata = {},
-      userId,
       mode = 'standard', // 'standard', 'reasoning', 'explain_why'
       questionType = 'general' // 'general', 'pdf_question', 'exam_question'
     } = await request.json();
@@ -48,34 +49,13 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Require authentication - userId is mandatory
-    if (!userId) {
-      return NextResponse.json(
-        { 
-          error: 'Authentication required',
-          message: 'Please sign in to use the chat feature. Sign up or log in to continue.',
-          requiresAuth: true
-        },
-        { status: 401 }
-      );
-    }
+    const { user, response: denied } = await requireUser(request);
+    if (!user) return denied;
+    const userId = user.id;
+    // Several people can share one server: keep each person's conversation context apart
+    const sessionId = `${userId}:${browserSessionId}`;
 
-    // Get user data and check plan restrictions
-    let user = null;
     let planFeatures = null;
-    
-    user = await PrismaDatabase.getUserById(userId);
-    if (!user) {
-      return NextResponse.json(
-        { 
-          error: 'User not found',
-          message: 'Please sign in to use the chat feature.',
-          requiresAuth: true
-        },
-        { status: 401 }
-      );
-    }
-    
     planFeatures = getPlanFeatures(user.plan);
         
     // Check conversation limit
@@ -514,7 +494,7 @@ Please provide a helpful, educational response that:
           totalInteractions: updatedUser.stats?.totalInteractions || 0,
           remainingConversations: planFeatures ? (planFeatures.limits.maxConversations === 'unlimited' ? 'unlimited' : Math.max(0, planFeatures.limits.maxConversations - (updatedUser.stats?.totalInteractions || 0))) : null
         } : null,
-        updatedUser: updatedUser // Include updated user data
+        updatedUser: updatedUser && toPublicUser(updatedUser) // Include updated user data
       };
       
       // Save question context with automatic AI-powered categorization (non-blocking)

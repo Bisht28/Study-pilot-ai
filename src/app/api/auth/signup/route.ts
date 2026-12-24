@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { PrismaDatabase } from '@/lib/prisma-database';
+import { toPublicUser } from '@/lib/public-user';
+import { prisma, PrismaDatabase } from '@/lib/prisma-database';
 import { hashPassword, generateToken } from '@/lib/auth-utils';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { extractCsrfToken, verifyCsrfToken } from '@/lib/csrf';
@@ -68,7 +69,10 @@ export async function POST(request: NextRequest) {
     }
 
     // Check if user already exists
-    const existingUser = await PrismaDatabase.getUserByEmail(userData.email);
+    const existingUser = await prisma.user.findFirst({
+      where: { email: { equals: userData.email, mode: 'insensitive' } },
+      select: { id: true },
+    });
     if (existingUser) {
       return NextResponse.json({ error: 'User already exists' }, { status: 400 });
     }
@@ -148,7 +152,7 @@ export async function POST(request: NextRequest) {
     await storeRefreshToken(newUser.id, refreshToken);
 
     // Remove password from response
-    const { password, ...userWithoutPassword } = newUser;
+    const userWithoutPassword = toPublicUser(newUser);
 
     // Create response with user data
     const response = NextResponse.json(

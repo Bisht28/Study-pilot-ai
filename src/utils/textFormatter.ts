@@ -3,8 +3,17 @@
  * Handles **bold**, *italic*, and bullet points
  */
 
+/** Removes Markdown marks the chat cannot show: divider lines, deep headings and long runs of blank lines. */
+export function tidyMarkdown(text: string): string {
+  return text
+    .replace(/^[ \t]*([-*_])(?:[ \t]*\1){2,}[ \t]*$/gm, '')
+    .replace(/^[ \t]*#{1,6}[ \t]+(.+?)[ \t]*#*$/gm, (_, heading) => (heading.includes('**') ? heading : `**${heading}**`))
+    .replace(/\n{3,}/g, '\n\n');
+}
+
 export function formatTextWithHTML(text: string): string {
   if (!text) return '';
+  text = tidyMarkdown(text);
   
   // Convert **text** to <strong>text</strong>
   let formattedText = text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');

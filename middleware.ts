@@ -1,8 +1,9 @@
+import { getJwtSecret } from './src/lib/jwt-secret';
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 import jwt from 'jsonwebtoken'
 
-const JWT_SECRET = process.env.JWT_SECRET || 'studypilot-ai-secret-key-change-in-production';
+const JWT_SECRET = getJwtSecret();
 
 function verifyToken(token: string): { userId: string; email: string } | null {
   try {

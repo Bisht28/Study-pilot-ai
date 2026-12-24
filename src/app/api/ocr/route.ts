@@ -1,10 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { checkRateLimitEnhanced } from '@/lib/rate-limit-enhanced';
+import { requireUser } from '@/lib/auth-middleware';
 
 // Import the hybrid OCR service
 import VercelHybridOCRService from '../../../../services/ocr/vercelHybridOcr.mjs';
 
 export async function POST(request: NextRequest) {
   try {
+    const { user: authUser, response: denied } = await requireUser(request);
+    if (!authUser) return denied;
+    if (!checkRateLimitEnhanced(request, 'chat').allowed) {
+      return NextResponse.json({ success: false, error: 'Too many requests. Please slow down.' }, { status: 429 });
+    }
     const formData = await request.formData();
     const file = formData.get('image') as File;
     

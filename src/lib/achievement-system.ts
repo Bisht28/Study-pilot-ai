@@ -312,17 +312,15 @@ export async function checkAndAwardAchievements(userId: string, userStats: any) 
           update: {
             progress: roundedProgress,
             isUnlocked: isNowUnlocked,
-            // Only set unlockedAt if newly unlocked, preserve existing date if already unlocked
-            unlockedAt: isNowUnlocked 
-              ? (!wasUnlocked ? now : (existing?.unlockedAt || now))
-              : null
+            // The date only matters once unlocked, and the first unlock date is kept
+            ...(isNowUnlocked && !wasUnlocked ? { unlockedAt: now } : {})
           },
           create: {
             userId,
             achievementId: achievement.id,
             progress: roundedProgress,
             isUnlocked: isNowUnlocked,
-            unlockedAt: isNowUnlocked ? now : null
+            unlockedAt: now
           }
         });
 

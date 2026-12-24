@@ -552,7 +552,10 @@ export class PrismaDatabase {
 
   // Focus Session Methods
   static async createFocusSession(data: { duration: number; mode: string; userId: string; metadata?: any }) {
-    return await prisma.focusSession.create({ data });
+    const { metadata, ...rest } = data;
+    return await prisma.focusSession.create({
+      data: { ...rest, metadata: metadata ? JSON.stringify(metadata) : null }
+    });
   }
 
   static async getFocusSessions(userId: string) {

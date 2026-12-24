@@ -1,19 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { requireUser } from '@/lib/auth-middleware';
 import { prisma } from '@/lib/prisma-database';
 import { initializeAchievementsAndBadges } from '@/lib/achievement-system';
 
 // GET - Get user's achievements
 export async function GET(request: NextRequest) {
   try {
-    const { searchParams } = new URL(request.url);
-    const userId = searchParams.get('userId');
+    const { user: authUser, response: denied } = await requireUser(request);
+    if (!authUser) return denied;
+    const userId = authUser.id;
 
-    if (!userId) {
-      return NextResponse.json(
-        { error: 'userId is required' },
-        { status: 400 }
-      );
-    }
 
     // Initialize achievements if they don't exist
     const achievementCount = await prisma.achievement.count();
@@ -46,7 +42,7 @@ export async function GET(request: NextRequest) {
         ...achievement,
         isUnlocked: userAchievement?.isUnlocked || false,
         progress: userAchievement?.progress || 0,
-        unlockedAt: userAchievement?.unlockedAt || null
+        unlockedAt: userAchievement?.isUnlocked ? userAchievement.unlockedAt : null
       };
     });
 
@@ -84,85 +80,3 @@ export async function GET(request: NextRequest) {
     );
   }
 }
-
-// POST - Unlock an achievement
-export async function POST(request: NextRequest) {
-  try {
-    const { userId, achievementId, progress } = await request.json();
-
-    if (!userId || !achievementId) {
-      return NextResponse.json(
-        { error: 'userId and achievementId are required' },
-        { status: 400 }
-      );
-    }
-
-    // Check if achievement exists
-    const achievement = await prisma.achievement.findUnique({
-      where: { id: achievementId }
-    });
-
-    if (!achievement) {
-      return NextResponse.json(
-        { error: 'Achievement not found' },
-        { status: 404 }
-      );
-    }
-
-    // Check if already unlocked
-    const existing = await prisma.userAchievement.findUnique({
-      where: {
-        userId_achievementId: {
-          userId,
-          achievementId
-        }
-      }
-    });
-
-    if (existing?.isUnlocked) {
-      return NextResponse.json({
-        success: true,
-        message: 'Achievement already unlocked',
-        userAchievement: existing
-      });
-    }
-
-    // Update or create user achievement
-    const userAchievement = await prisma.userAchievement.upsert({
-      where: {
-        userId_achievementId: {
-          userId,
-          achievementId
-        }
-      },
-      update: {
-        progress: progress || existing?.progress || 0,
-        isUnlocked: progress === 100 || false
-      },
-      create: {
-        userId,
-        achievementId,
-        progress: progress || 0,
-        isUnlocked: progress === 100 || false,
-        unlockedAt: progress === 100 ? new Date() : undefined
-      }
-    });
-
-    return NextResponse.json({
-      success: true,
-      userAchievement,
-      newlyUnlocked: progress === 100 && !existing?.isUnlocked
-    });
-
-  } catch (error) {
-    console.error('Error unlocking achievement:', error);
-    return NextResponse.json(
-      { error: 'Failed to unlock achievement' },
-      { status: 500 }
-    );
-  }
-}
-
-
-
-

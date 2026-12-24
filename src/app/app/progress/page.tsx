@@ -791,24 +791,6 @@ export default function ProgressPage() {
               </CardBody>
             </Card>
           </div>
-
-          <Card>
-            <CardBody>
-              <Typography variant="h6" color="blue-gray" className="mb-4">
-                Current Plan
-              </Typography>
-              <div className="flex items-center gap-4">
-                <div className="px-4 py-2 bg-gray-900 text-white rounded-lg">
-                  <Typography variant="h6" className="text-white">
-                    {user?.plan || 'Basic'}
-                  </Typography>
-                </div>
-                <Typography color="gray">
-                  {usageStats.totalTimeSpent} total time spent
-                </Typography>
-              </div>
-            </CardBody>
-          </Card>
             </>
           )}
             </>

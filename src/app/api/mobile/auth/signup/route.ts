@@ -1,8 +1,10 @@
+import { getJwtSecret } from '@/lib/jwt-secret';
 import { NextRequest, NextResponse } from 'next/server';
-import { PrismaDatabase } from '@/lib/prisma-database';
+import { toPublicUser } from '@/lib/public-user';
+import { prisma, PrismaDatabase } from '@/lib/prisma-database';
 import jwt from 'jsonwebtoken';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key-change-in-production';
+const JWT_SECRET = getJwtSecret();
 
 export async function POST(request: NextRequest) {
   try {
@@ -30,7 +32,10 @@ export async function POST(request: NextRequest) {
     }
 
     // Check if user already exists
-    const existingUser = await PrismaDatabase.getUserByEmail(email);
+    const existingUser = await prisma.user.findFirst({
+      where: { email: { equals: email, mode: 'insensitive' } },
+      select: { id: true },
+    });
     if (existingUser) {
       return NextResponse.json(
         { 
@@ -104,7 +109,7 @@ export async function POST(request: NextRequest) {
     );
 
     // Remove password from response
-    const { password: _, ...userWithoutPassword } = newUser;
+    const userWithoutPassword = toPublicUser(newUser);
 
     return NextResponse.json({
       success: true,

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { toPublicUser } from '@/lib/public-user';
 import { PrismaDatabase } from '@/lib/prisma-database';
 import { verifyPassword, generateToken } from '@/lib/auth-utils';
 import { checkRateLimit, clearRateLimit } from '@/lib/rate-limit';
@@ -140,7 +141,7 @@ export async function POST(request: NextRequest) {
     await storeRefreshToken(user.id, refreshToken);
 
     // Remove password from response
-    const { password: _, ...userWithoutPassword } = user;
+    const userWithoutPassword = toPublicUser(user);
 
     // Create response with user data
     const response = NextResponse.json({

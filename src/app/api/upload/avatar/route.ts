@@ -1,19 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { toPublicUser } from '@/lib/public-user';
+import { requireUser } from '@/lib/auth-middleware';
 import { PrismaDatabase } from '@/lib/prisma-database';
 
 export async function POST(request: NextRequest) {
   try {
+    const { user: authUser, response: denied } = await requireUser(request);
+    if (!authUser) return denied;
+    const userId = authUser.id;
     const formData = await request.formData();
     const file = formData.get('avatar') as File;
-    const userId = formData.get('userId') as string;
 
     if (!file) {
       return NextResponse.json({ error: 'No file uploaded' }, { status: 400 });
     }
 
-    if (!userId) {
-      return NextResponse.json({ error: 'User ID is required' }, { status: 400 });
-    }
 
     // Validate file type
     if (!file.type.startsWith('image/')) {
@@ -25,11 +26,6 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'File size must be less than 5MB' }, { status: 400 });
     }
 
-    // Get user to verify they exist
-    const user = await PrismaDatabase.getUserById(userId);
-    if (!user) {
-      return NextResponse.json({ error: 'User not found' }, { status: 404 });
-    }
 
     // Convert file to base64 for storage (simplified approach for Vercel)
     const bytes = await file.arrayBuffer();
@@ -49,7 +45,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       success: true,
       avatarUrl: dataUrl,
-      user: updatedUser
+      user: toPublicUser(updatedUser)
     });
 
   } catch (error) {
@@ -63,18 +59,11 @@ export async function POST(request: NextRequest) {
 
 export async function DELETE(request: NextRequest) {
   try {
-    const { searchParams } = new URL(request.url);
-    const userId = searchParams.get('userId');
+    const { user: authUser, response: denied } = await requireUser(request);
+    if (!authUser) return denied;
+    const userId = authUser.id;
 
-    if (!userId) {
-      return NextResponse.json({ error: 'User ID is required' }, { status: 400 });
-    }
 
-    // Get user to verify they exist
-    const user = await PrismaDatabase.getUserById(userId);
-    if (!user) {
-      return NextResponse.json({ error: 'User not found' }, { status: 404 });
-    }
 
     // Update user's avatar to default
     const updatedUser = await PrismaDatabase.updateUser(userId, {
@@ -88,7 +77,7 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json({
       success: true,
       avatarUrl: '/image/avatar1.jpg',
-      user: updatedUser
+      user: toPublicUser(updatedUser)
     });
 
   } catch (error) {

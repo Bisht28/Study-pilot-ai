@@ -1,8 +1,9 @@
+import { getJwtSecret } from '@/lib/jwt-secret';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'studypilot-ai-secret-key-change-in-production';
+const JWT_SECRET = getJwtSecret();
 const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '7d';
 const RESET_TOKEN_EXPIRY_HOURS = 1; // 1 hour expiry for reset tokens
 

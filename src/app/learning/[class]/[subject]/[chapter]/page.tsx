@@ -100,12 +100,14 @@ export default function ChapterPage() {
 
     // Handle image upload
     if (selectedImage) {
+      setInputText('');
       await handleImageWithPrompt(selectedImage, currentInput || 'Analyze this image');
       return;
     }
 
     // Handle PDF upload
     if (selectedPDF) {
+      setInputText('');
       await handlePDFWithPrompt(selectedPDF, currentInput || 'Analyze this PDF');
       return;
     }
@@ -232,20 +234,24 @@ export default function ChapterPage() {
     try {
       const formData = new FormData();
       formData.append('image', file);
-      formData.append('message', prompt);
-      formData.append('userId', user.id);
-      formData.append('sessionId', `chapter-${chapterId}`);
-      formData.append('sessionContext', `Chapter: ${chapter.title}, Subject: ${subjectName}, Class: ${classNumber}`);
-      formData.append('mode', reasoningMode ? 'reasoning' : 'standard');
+      const ocrResponse = await fetch('/api/ocr', { method: 'POST', body: formData });
+      const ocr = await ocrResponse.json();
+      if (!ocr.text) throw new Error(ocr.message || ocr.error || 'No text could be read from this photo.');
 
-      const response = await fetch('/api/chat/image', {
+      const response = await fetch('/api/chat', {
         method: 'POST',
-        body: formData,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          message: `${prompt}\n\n[Image contains the following text:]\n${ocr.text}`,
+          conversationHistory: messages.slice(-10).map((m) => ({ text: m.text, isUser: m.isUser })),
+          sessionContext: `Chapter: ${chapter.title}, Subject: ${subjectName}, Class: ${classNumber}`,
+          sessionId: `chapter-${chapterId}`,
+          inputType: 'image',
+          mode: reasoningMode ? 'reasoning' : 'standard',
+        }),
       });
-
-      if (!response.ok) throw new Error('Failed to process image');
-
       const data = await response.json();
+      if (!response.ok) throw new Error(data.message || data.error);
       if (data.response) {
         const formatted = formatAIResponse(data.response);
         const aiMessage: Message = {
@@ -268,7 +274,7 @@ export default function ChapterPage() {
       console.error('Error processing image:', error);
       const errorMessage: Message = {
         id: (Date.now() + 1).toString(),
-        text: 'Sorry, I encountered an error processing the image. Please try again.',
+        text: `Sorry, I couldn't read that photo. ${error instanceof Error ? error.message : 'Please try again.'}`,
         isUser: false,
         timestamp: new Date(),
         type: 'text'

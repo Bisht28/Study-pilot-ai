@@ -91,11 +91,10 @@ export default function VoiceRecorder({
             body: formData,
           });
 
-          if (!response.ok) {
-            throw new Error('Failed to process voice input');
-          }
-
           const data = await response.json();
+          if (!response.ok) {
+            throw new Error(data.message || data.error);
+          }
           
           if (data.success) {
             // Call the new callback with both transcription and AI response
@@ -110,7 +109,7 @@ export default function VoiceRecorder({
           }
         } catch (error) {
           console.error('Voice processing error:', error);
-          onTranscriptionComplete("Sorry, I couldn't process your voice input. Please try again or type your question.");
+          alert(`Sorry, your voice question could not be processed. ${error instanceof Error ? error.message : 'Please try again or type it instead.'}`);
         } finally {
           setIsProcessing(false);
         }

@@ -76,9 +76,9 @@ export async function POST(request: NextRequest) {
 
     // Check achievements after creating flashcard
     try {
-      const user = await PrismaDatabase.getUserById(userId);
+      const user = await PrismaDatabase.getUserById(authenticatedUserId);
       if (user) {
-        await checkAndAwardAchievements(userId, user.stats || {});
+        await checkAndAwardAchievements(authenticatedUserId, user.stats || {});
       }
     } catch (error) {
       console.error('Error checking achievements:', error);

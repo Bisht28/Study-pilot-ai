@@ -2,10 +2,12 @@
  * Admin utilities for checking admin access
  */
 
-// List of admin emails (can be moved to environment variables or database)
-const ADMIN_EMAILS = process.env.ADMIN_EMAILS 
-  ? process.env.ADMIN_EMAILS.split(',').map(email => email.trim().toLowerCase())
-  : ['admin@paata.ai']; // Default admin email
+// Set ADMIN_EMAILS (comma-separated) to addresses that already have an account.
+// There is no default: sign-up does not confirm emails, so anyone could claim one.
+const ADMIN_EMAILS = (process.env.ADMIN_EMAILS || '')
+  .split(',')
+  .map((email) => email.trim().toLowerCase())
+  .filter(Boolean);
 
 /**
  * Check if a user is an admin

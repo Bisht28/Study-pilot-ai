@@ -1,8 +1,10 @@
+import { getJwtSecret } from '@/lib/jwt-secret';
 import { NextRequest, NextResponse } from 'next/server';
+import { toPublicUser } from '@/lib/public-user';
 import { PrismaDatabase } from '@/lib/prisma-database';
 import jwt from 'jsonwebtoken';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key-change-in-production';
+const JWT_SECRET = getJwtSecret();
 
 function verifyToken(request: NextRequest) {
   const authHeader = request.headers.get('authorization');
@@ -149,7 +151,7 @@ export async function GET(request: NextRequest) {
     const averageSessionTime = `${avgHours}h ${avgMins}m`;
 
     // Remove password from user object
-    const { password, ...userWithoutPassword } = user;
+    const userWithoutPassword = toPublicUser(user);
 
     return NextResponse.json({
       success: true,
@@ -235,7 +237,7 @@ export async function PUT(request: NextRequest) {
     }
 
     // Remove password from response
-    const { password, ...userWithoutPassword } = updatedUser;
+    const userWithoutPassword = toPublicUser(updatedUser);
 
     return NextResponse.json({
       success: true,

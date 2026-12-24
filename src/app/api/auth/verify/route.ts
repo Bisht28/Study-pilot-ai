@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { toPublicUser } from '@/lib/public-user';
 import { verifyAuth } from '@/lib/auth-middleware';
 
 /**
@@ -20,7 +21,7 @@ export async function GET(request: NextRequest) {
     }
 
     // Remove password from response
-    const { password, ...userWithoutPassword } = authResult.user;
+    const userWithoutPassword = toPublicUser(authResult.user);
 
     return NextResponse.json({
       authenticated: true,

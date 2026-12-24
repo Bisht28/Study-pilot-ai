@@ -1,101 +1,46 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { PrismaDatabase } from '@/lib/prisma-database';
+import { prisma, PrismaDatabase } from '@/lib/prisma-database';
+import { requireUser } from '@/lib/auth-middleware';
+import { isAdmin } from '@/lib/admin-utils';
+import { toPublicUser } from '@/lib/public-user';
 
-export async function GET(request: NextRequest) {
-  try {
-    const { searchParams } = new URL(request.url);
-    const email = searchParams.get('email');
-    const id = searchParams.get('id');
-
-    if (email) {
-      const user = await PrismaDatabase.getUserByEmail(email);
-      if (!user) {
-        return NextResponse.json({ error: 'User not found' }, { status: 404 });
-      }
-      // Remove password from response
-      const { password, ...userWithoutPassword } = user;
-      return NextResponse.json(userWithoutPassword);
-    }
-
-    if (id) {
-      const user = await PrismaDatabase.getUserById(id);
-      if (!user) {
-        return NextResponse.json({ error: 'User not found' }, { status: 404 });
-      }
-      // Remove password from response
-      const { password, ...userWithoutPassword } = user;
-      return NextResponse.json(userWithoutPassword);
-    }
-
-    const users = await PrismaDatabase.getAllUsers();
-    // Remove passwords from response
-    const usersWithoutPasswords = users.map(({ password, ...user }) => user);
-    return NextResponse.json(usersWithoutPasswords);
-  } catch (error) {
-    console.error('Error fetching users:', error);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
-  }
-}
-
-export async function POST(request: NextRequest) {
-  try {
-    const userData = await request.json();
-    
-    // Check if user already exists
-    const existingUser = await PrismaDatabase.getUserByEmail(userData.email);
-    if (existingUser) {
-      return NextResponse.json({ error: 'User already exists' }, { status: 400 });
-    }
-
-    const newUser = await PrismaDatabase.createUser(userData);
-    // Remove password from response
-    const { password, ...userWithoutPassword } = newUser;
-    return NextResponse.json(userWithoutPassword, { status: 201 });
-  } catch (error) {
-    console.error('Error creating user:', error);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
-  }
-}
+/** What people may change about their own account here. */
+const EDITABLE = ['firstName', 'lastName', 'email', 'phone', 'bio', 'location', 'website', 'avatar', 'preferences'] as const;
 
 export async function PUT(request: NextRequest) {
   try {
-    const { id, ...updates } = await request.json();
-    
-    if (!id) {
-      return NextResponse.json({ error: 'User ID is required' }, { status: 400 });
+    const { user, response } = await requireUser(request);
+    if (!user) return response;
+
+    const body = await request.json();
+    const updates: Record<string, any> = {};
+    for (const field of EDITABLE) {
+      if (body[field] !== undefined) updates[field] = body[field];
     }
 
-    const updatedUser = await PrismaDatabase.updateUser(id, updates);
+    if (updates.email === user.email) delete updates.email;
+    if (updates.email !== undefined) {
+      const email = String(updates.email).trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return NextResponse.json({ error: 'Please enter a valid email address' }, { status: 400 });
+      }
+      const taken = await prisma.user.findFirst({
+        where: { email: { equals: email, mode: 'insensitive' }, NOT: { id: user.id } },
+        select: { id: true },
+      });
+      if (taken || isAdmin({ email })) {
+        return NextResponse.json({ error: 'This email address cannot be used' }, { status: 400 });
+      }
+      updates.email = email;
+    }
+
+    const updatedUser = await PrismaDatabase.updateUser(user.id, updates);
     if (!updatedUser) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 });
     }
-
-    // Remove password from response
-    const { password, ...userWithoutPassword } = updatedUser;
-    return NextResponse.json(userWithoutPassword);
+    return NextResponse.json(toPublicUser(updatedUser));
   } catch (error) {
     console.error('Error updating user:', error);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
-  }
-}
-
-export async function DELETE(request: NextRequest) {
-  try {
-    const { searchParams } = new URL(request.url);
-    const id = searchParams.get('id');
-
-    if (!id) {
-      return NextResponse.json({ error: 'User ID is required' }, { status: 400 });
-    }
-
-    const deleted = await PrismaDatabase.deleteUser(id);
-    if (!deleted) {
-      return NextResponse.json({ error: 'User not found' }, { status: 404 });
-    }
-
-    return NextResponse.json({ message: 'User deleted successfully' });
-  } catch (error) {
-    console.error('Error deleting user:', error);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

@@ -1,3 +1,4 @@
+import { getJwtSecret } from '@/lib/jwt-secret';
 import { NextRequest, NextResponse } from 'next/server';
 import { AIError, aiErrorResponse, openai, replyText } from '@/lib/openai-client';
 import { contextManager } from '@/utils/contextManager';
@@ -6,7 +7,7 @@ import { getPlanFeatures, hasReachedConversationLimit, canUseFeature } from '@/u
 import { detectLanguage, formatLanguagePrompt, cleanMessageForLanguage } from '@/utils/languageDetector';
 import jwt from 'jsonwebtoken';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key-change-in-production';
+const JWT_SECRET = getJwtSecret();
 function verifyToken(request: NextRequest) {
   const authHeader = request.headers.get('authorization');
   if (!authHeader || !authHeader.startsWith('Bearer ')) {

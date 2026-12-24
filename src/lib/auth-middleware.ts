@@ -61,3 +61,20 @@ export async function requireAuth(request: NextRequest): Promise<NextResponse | 
   return null; // Auth successful, continue
 }
 
+/**
+ * The logged-in user, or a ready-made 401 reply. Always use this user's id:
+ * an id sent by the browser can be anyone's.
+ */
+export async function requireUser(
+  request: NextRequest
+): Promise<{ user: any; response?: undefined } | { user: null; response: NextResponse }> {
+  const { user } = await verifyAuth(request);
+  if (user) return { user };
+  return {
+    user: null,
+    response: NextResponse.json(
+      { success: false, error: 'Authentication required', message: 'Please log in to continue.', requiresAuth: true },
+      { status: 401 }
+    ),
+  };
+}

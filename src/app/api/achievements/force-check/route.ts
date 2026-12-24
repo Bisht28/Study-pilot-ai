@@ -127,14 +127,14 @@ export async function POST(request: NextRequest) {
             update: {
               progress: roundedProgress,
               isUnlocked: isNowUnlocked,
-              unlockedAt: isNowUnlocked && !wasUnlocked ? now : (existing?.unlockedAt || null)
+              unlockedAt: isNowUnlocked && !wasUnlocked ? now : (existing?.unlockedAt || now)
             },
             create: {
               userId,
               achievementId: achievement.id,
               progress: roundedProgress,
               isUnlocked: isNowUnlocked,
-              unlockedAt: isNowUnlocked ? now : null
+              unlockedAt: now
             }
           });
 

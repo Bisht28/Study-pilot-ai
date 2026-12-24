@@ -1,4 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { checkRateLimitEnhanced } from '@/lib/rate-limit-enhanced';
+import { toPublicUser } from '@/lib/public-user';
+import { requireUser } from '@/lib/auth-middleware';
 import { AIError, aiErrorResponse, openai, replyText } from '@/lib/openai-client';
 import { contextManager } from '@/utils/contextManager';
 import { detectLanguage, formatLanguagePrompt, cleanMessageForLanguage } from '@/utils/languageDetector';
@@ -7,12 +10,17 @@ import { gatherResearchData } from '@/utils/webSearch';
 
 export async function POST(request: NextRequest) {
   try {
+    const { user: authUser, response: denied } = await requireUser(request);
+    if (!authUser) return denied;
+    if (!checkRateLimitEnhanced(request, 'chat').allowed) {
+      return NextResponse.json({ success: false, error: 'Too many requests. Please slow down.' }, { status: 429 });
+    }
     const formData = await request.formData();
     const audioFile = formData.get('audio') as File;
-    const sessionId = formData.get('sessionId') as string || 'default-session';
+    const sessionId = `${authUser.id}:${formData.get('sessionId') || 'default-session'}`;
     const conversationHistory = JSON.parse(formData.get('conversationHistory') as string || '[]');
     const sessionContext = formData.get('sessionContext') as string || '';
-    const userId = formData.get('userId') as string;
+    const userId = authUser.id;
     const mode = formData.get('mode') as string || 'standard';
 
     if (!audioFile) {
@@ -131,7 +139,7 @@ export async function POST(request: NextRequest) {
       success: true,
       transcribedText: transcribedText,
       aiResponse: aiResponse,
-      updatedUser: updatedUser,
+      updatedUser: updatedUser && toPublicUser(updatedUser),
       context: {
         currentContextId: contextItem.id,
         contextType: 'voice',

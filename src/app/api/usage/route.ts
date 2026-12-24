@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { requireUser } from '@/lib/auth-middleware';
 import { PrismaDatabase } from '@/lib/prisma-database';
 import { prisma } from '@/lib/prisma-database';
 
@@ -55,13 +56,12 @@ function calculatePerformanceTrends(dailyUsage: any, examSessions: any[]): {
 
 export async function GET(request: NextRequest) {
   try {
+    const { user: authUser, response: denied } = await requireUser(request);
+    if (!authUser) return denied;
     const { searchParams } = new URL(request.url);
-    const userId = searchParams.get('userId');
+    const userId = authUser.id;
     const period = searchParams.get('period') || '30d';
 
-    if (!userId) {
-      return NextResponse.json({ error: 'User ID is required' }, { status: 400 });
-    }
 
     // Get user data
     const user = await PrismaDatabase.getUserById(userId);

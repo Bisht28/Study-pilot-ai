@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { requireUser } from '@/lib/auth-middleware';
 import { getSpeechClient } from '@/lib/openai-client';
 
 // Needs an OpenAI key. Without one the page falls back to the browser's own voice.
@@ -68,6 +69,8 @@ function manageCacheSize() {
 
 export async function POST(request: NextRequest) {
   try {
+    const { user: authUser, response: denied } = await requireUser(request);
+    if (!authUser) return denied;
     const { text, language = 'en', voice = 'alloy' } = await request.json();
 
     if (!text || typeof text !== 'string') {

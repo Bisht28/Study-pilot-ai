@@ -1,20 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { PrismaDatabase } from '@/lib/prisma-database';
+import { requireUser } from '@/lib/auth-middleware';
+import { prisma, PrismaDatabase } from '@/lib/prisma-database';
 import { checkAndAwardAchievements } from '@/lib/achievement-system';
 
 // GET - Retrieve user notes
 export async function GET(request: NextRequest) {
   try {
+    const { user: authUser, response: denied } = await requireUser(request);
+    if (!authUser) return denied;
     const { searchParams } = new URL(request.url);
-    const userId = searchParams.get('userId');
+    const userId = authUser.id;
     const category = searchParams.get('category');
 
-    if (!userId) {
-      return NextResponse.json(
-        { error: 'userId is required' },
-        { status: 400 }
-      );
-    }
 
     const notes = await PrismaDatabase.getUserNotes(userId, category || undefined);
     
@@ -36,11 +33,14 @@ export async function GET(request: NextRequest) {
 // POST - Create new note
 export async function POST(request: NextRequest) {
   try {
-    const { title, content, category, tags, userId, metadata } = await request.json();
+    const { user: authUser, response: denied } = await requireUser(request);
+    if (!authUser) return denied;
+    const userId = authUser.id;
+    const { title, content, category, tags, metadata } = await request.json();
 
-    if (!title || !content || !userId) {
+    if (!title || !content) {
       return NextResponse.json(
-        { error: 'title, content, and userId are required' },
+        { error: 'title and content are required' },
         { status: 400 }
       );
     }
@@ -96,6 +96,8 @@ export async function POST(request: NextRequest) {
 // PUT - Update existing note
 export async function PUT(request: NextRequest) {
   try {
+    const { user: authUser, response: denied } = await requireUser(request);
+    if (!authUser) return denied;
     const { id, title, content, category, tags, metadata } = await request.json();
 
     if (!id) {
@@ -103,6 +105,10 @@ export async function PUT(request: NextRequest) {
         { error: 'Note id is required' },
         { status: 400 }
       );
+    }
+
+    if (!(await prisma.note.count({ where: { id, userId: authUser.id } }))) {
+      return NextResponse.json({ error: 'Note not found' }, { status: 404 });
     }
 
     // Convert tags array to string if needed (Prisma schema expects String)
@@ -144,6 +150,8 @@ export async function PUT(request: NextRequest) {
 // DELETE - Delete note
 export async function DELETE(request: NextRequest) {
   try {
+    const { user: authUser, response: denied } = await requireUser(request);
+    if (!authUser) return denied;
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');
 
@@ -152,6 +160,10 @@ export async function DELETE(request: NextRequest) {
         { error: 'Note id is required' },
         { status: 400 }
       );
+    }
+
+    if (!(await prisma.note.count({ where: { id, userId: authUser.id } }))) {
+      return NextResponse.json({ error: 'Note not found' }, { status: 404 });
     }
 
     await PrismaDatabase.deleteNote(id);

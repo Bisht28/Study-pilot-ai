@@ -1,10 +1,11 @@
+import { getJwtSecret } from '@/lib/jwt-secret';
 import { NextRequest, NextResponse } from 'next/server';
 import { PrismaDatabase } from '@/lib/prisma-database';
 import { checkRateLimitEnhanced } from '@/lib/rate-limit-enhanced';
 import { AIError, aiErrorResponse, askForJSON, isAIConfigured } from '@/lib/openai-client';
 import jwt from 'jsonwebtoken';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key-change-in-production';
+const JWT_SECRET = getJwtSecret();
 function verifyToken(request: NextRequest) {
   const authHeader = request.headers.get('authorization');
   if (!authHeader || !authHeader.startsWith('Bearer ')) {

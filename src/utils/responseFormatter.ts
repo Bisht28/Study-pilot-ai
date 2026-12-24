@@ -1,5 +1,7 @@
 // Utility function to format AI responses with better structure and readability
 
+import { tidyMarkdown } from './textFormatter';
+
 export interface FormattedResponse {
   text: string;
   hasCode: boolean;
@@ -8,7 +10,7 @@ export interface FormattedResponse {
 }
 
 export function formatAIResponse(text: string): FormattedResponse {
-  let formattedText = text;
+  let formattedText = tidyMarkdown(text);
   let hasCode = false;
   let hasLists = false;
   let hasHeaders = false;

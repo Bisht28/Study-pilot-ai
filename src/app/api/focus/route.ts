@@ -1,19 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { requireUser } from '@/lib/auth-middleware';
 import { PrismaDatabase } from '@/lib/prisma-database';
 import { prisma } from '@/lib/prisma-database';
 import { checkAndAwardAchievements } from '@/lib/achievement-system';
 
 export async function GET(request: NextRequest) {
   try {
-    const { searchParams } = new URL(request.url);
-    const userId = searchParams.get('userId');
+    const { user: authUser, response: denied } = await requireUser(request);
+    if (!authUser) return denied;
+    const userId = authUser.id;
 
-    if (!userId) {
-      return NextResponse.json(
-        { error: 'userId is required' },
-        { status: 400 }
-      );
-    }
 
     const sessions = await PrismaDatabase.getFocusSessions(userId);
     
@@ -37,11 +33,14 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    const { duration, mode, userId, metadata } = await request.json();
+    const { user: authUser, response: denied } = await requireUser(request);
+    if (!authUser) return denied;
+    const userId = authUser.id;
+    const { duration, mode, metadata } = await request.json();
 
-    if (!duration || !mode || !userId) {
+    if (!duration || !mode) {
       return NextResponse.json(
-        { error: 'duration, mode, and userId are required' },
+        { error: 'duration and mode are required' },
         { status: 400 }
       );
     }
@@ -69,6 +68,8 @@ export async function POST(request: NextRequest) {
 
 export async function PUT(request: NextRequest) {
   try {
+    const { user: authUser, response: denied } = await requireUser(request);
+    if (!authUser) return denied;
     const { id, status } = await request.json();
 
     if (!id) {
@@ -76,6 +77,10 @@ export async function PUT(request: NextRequest) {
         { error: 'Session id is required' },
         { status: 400 }
       );
+    }
+
+    if (!(await prisma.focusSession.count({ where: { id, userId: authUser.id } }))) {
+      return NextResponse.json({ error: 'Session not found' }, { status: 404 });
     }
 
     const session = await PrismaDatabase.updateFocusSession(id, {
